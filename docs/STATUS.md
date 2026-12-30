@@ -100,3 +100,9 @@ Added LICENSE, CONTRIBUTING.md, SECURITY.md, docs/HANDOFF.md, samples/tasks.csv 
 npm.cmd test and npm.cmd run build passed. npm audit reported no known advisories. Installed runtime notice checks, synthetic v0.10 upgrade, offline sample preview, import, duplicate detection, reload, undo, recovery, storage, semester, discovery, modules, assistant, quiet hours and accessibility passed in disposable Chrome profiles. No private workspaces, external delivery or provider accounts tested. Existing PDF bundle warning remains. Before a wider public release, confirm visibility authorization, naming and artwork clearance, private reporting arrangements and physical Android and screen-reader checks.
 
 The initial ZIP passed npm ci, tests, build and the offline CSV exercise. Git on Windows converted text to CRLF in the archive, changing the packaged and rebuilt HTML hashes. Added .gitattributes to pin text to LF and keep PNG and ZIP files binary. The handoff includes these rules for future checkouts.
+
+## 2026-12-31 · Public README
+
+Reworked README.md around the live app, demo, features, installation and privacy. Preserved the longer instructions in docs/GUIDE.md. Added four real Chrome screenshots in docs/images from a disposable desktop and phone-sized demo session using fictional tasks and sample events. Updated handoff.mjs so the guide and screenshots accompany the README in new ZIPs. No app, storage, dependencies, billing or hosting configuration changes.
+
+A fresh public clone passed npm ci, npm test and npm run build. The rebuilt and packaged standalone HTML hashes matched. Verified the production site and offline attachment both respond successfully. No personal workspaces or physical phones were used. Refresh the screenshots when the interface changes.
