@@ -20,7 +20,7 @@ write(
     "\n-->",
 );
 
-// Cache only this build's public shell. Private workspace data stays in localStorage.
+// Cache only this build's public shell. Private workspace data stays in IndexedDB.
 import { createHash } from "node:crypto";
 const version = createHash("sha256").update(shell).digest("hex").slice(0, 16);
 const paths = [

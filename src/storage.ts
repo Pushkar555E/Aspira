@@ -30,7 +30,16 @@ function validTasks(rows: unknown): rows is Task[] {
         Number.isInteger(t.end) &&
         t.start >= 0 &&
         t.start < t.end &&
-        t.end < 1440,
+        t.end < 1440 &&
+        (t.source === undefined ||
+          (t.source &&
+            typeof t.source.name === "string" &&
+            t.source.name.length <= 512 &&
+            Number.isInteger(t.source.page) &&
+            t.source.page >= 1 &&
+            t.source.page <= 100 &&
+            typeof t.source.digest === "string" &&
+            /^[0-9a-f]{64}$/.test(t.source.digest))),
     ) &&
     new Set(rows.map((t) => t.id)).size === rows.length
   );
@@ -100,7 +109,7 @@ function validProfile(p: Profile) {
   );
 }
 export function archive(profile: Profile, plan: Plan) {
-  return { version: 4, space: profile.id, name: profile.name, plan };
+  return { version: 5, space: profile.id, name: profile.name, plan };
 }
 export function parseBackup(text: string) {
   const data = JSON.parse(text);
@@ -111,7 +120,10 @@ export function parseBackup(text: string) {
   };
   const plan = legacy ? { rev: 0, tasks: data?.plan?.tasks } : data.plan;
   if (
-    (!legacy && data.version !== 3 && data.version !== 4) ||
+    (!legacy &&
+      data.version !== 3 &&
+      data.version !== 4 &&
+      data.version !== 5) ||
     !validProfile(profile) ||
     !validPlan(plan)
   )
@@ -124,7 +136,7 @@ export function openDatabase(): Promise<IDBDatabase> {
     // File URLs can share an IndexedDB origin. Scope each standalone copy to its path.
     const name =
       "aspira" + (location.protocol === "file:" ? ":" + location.pathname : "");
-    const request = indexedDB.open(name, 2);
+    const request = indexedDB.open(name, 3);
     request.onupgradeneeded = () => {
       for (const store of ["profiles", "plans", "recovery"])
         if (!request.result.objectStoreNames.contains(store))

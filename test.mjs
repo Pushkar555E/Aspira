@@ -31,7 +31,7 @@ assert.deepEqual(parse({ space: "personal", plan: { tasks } }).plan, {
   rev: 0,
   tasks,
 });
-assert.throws(() => parse({ ...current, version: 5 }));
+assert.throws(() => parse({ ...current, version: 6 }));
 assert.throws(() => parse({ ...current, space: "unknown" }));
 assert.throws(() =>
   parse({ ...current, plan: { ...original, previous: [{}] } }),
@@ -130,3 +130,87 @@ console.log(
   "Goals, prerequisites, deadlines, capacity, missed sessions and undo passed",
 );
 assert.equal(propose(tasks, a, b, { ...base, limit: 60 }), null);
+
+import { schedule, materialize, monday } from "./src/semester.ts";
+import { calendar } from "./src/calendar.ts";
+const semester = {
+  title: "Algorithms",
+  first: "2027-02-01",
+  exam: "2027-02-06",
+  days: [1, 2, 3, 4, 5],
+  ordered: true,
+  reserve: 120,
+  topics: Array.from({ length: 10 }, (_, i) => ({
+    title: "Topic " + i,
+    minutes: 48,
+  })),
+};
+const startClock = { day: "2027-01-30", minute: 600 };
+const emptyTerm = { rev: 4, tasks: [], settings: { ...base, limit: 120 } };
+const scheduled = schedule(emptyTerm, semester, startClock);
+assert.equal(scheduled.available, 600);
+assert.equal(scheduled.shortfall, 0);
+assert.equal(scheduled.blocks.at(-1).date, "2027-02-05");
+assert.equal(scheduled.blocks.at(-1).topic, -1);
+let serial = 0;
+const added = materialize(emptyTerm, semester, scheduled, () =>
+  String(++serial),
+);
+assert(validPlan({ ...added, rev: 5 }));
+assert.equal(conflicts(added.tasks).length, 0);
+assert.equal(
+  new Set(
+    added.tasks.filter((t) => t.title.startsWith("Topic")).map((t) => t.title),
+  ).size,
+  10,
+);
+assert(added.tasks.slice(1).every((t, i) => t.after === added.tasks[i].id));
+const locked = {
+  ...a,
+  date: semester.first,
+  locked: true,
+  start: 480,
+  end: 540,
+};
+const busy = schedule({ ...emptyTerm, tasks: [locked] }, semester, startClock);
+assert.equal(busy.blocks[0].start, 540);
+assert.equal(busy.shortfall, 60);
+assert.throws(() =>
+  materialize(emptyTerm, semester, busy, () => String(++serial)),
+);
+const short = schedule(
+  emptyTerm,
+  {
+    ...semester,
+    exam: "2027-02-02",
+    reserve: 60,
+    topics: [{ title: "Queues", minutes: 90 }],
+  },
+  startClock,
+);
+assert.equal(short.shortfall, 30);
+assert.equal(short.pending[0], 30);
+assert.throws(() =>
+  schedule(emptyTerm, { ...semester, topics: [] }, startClock),
+);
+assert.throws(() =>
+  materialize({ ...emptyTerm, rev: 8 }, semester, scheduled, () =>
+    String(++serial),
+  ),
+);
+assert.equal(monday("2027-02-07"), "2027-02-01");
+const ics = calendar(
+  [{ ...a, title: "A,B;\nBEGIN:VEVENT" + "অ".repeat(50) }],
+  "demo",
+  new Date(0),
+);
+assert(ics.includes("SUMMARY:A\\,B\\;\\nBEGIN:VEVENT"));
+assert(ics.split("\r\n").every((l) => Buffer.byteLength(l) <= 75));
+assert.equal(ics.split("\r\nBEGIN:VEVENT\r\n").length, 2);
+assert.deepEqual(parse({ ...current, version: 4 }).plan, original);
+console.log("Semester scheduling, revision, shortfall and ICS checks passed");
+
+assert.equal(
+  schedule(emptyTerm, { ...semester, daily: 90 }, startClock).shortfall,
+  150,
+);

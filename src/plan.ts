@@ -1,3 +1,4 @@
+import type { Source } from "./semester";
 export type Task = {
   id: string;
   title: string;
@@ -11,6 +12,7 @@ export type Task = {
   goal?: string;
   milestone?: string;
   after?: string;
+  source?: Source;
 };
 export type Goal = {
   id: string;

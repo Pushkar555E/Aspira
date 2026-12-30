@@ -946,3 +946,153 @@ dialog form > .row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.semester {
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.semester .row,
+.exports,
+.study-days,
+.study-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.semester fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.semester textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 10px;
+  border-radius: 10px;
+  resize: vertical;
+  min-width: 0;
+}
+.term-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+.term-fields label,
+.imports > div,
+.topic-row > div {
+  min-width: 0;
+}
+.term-fields label {
+  align-content: start;
+  margin: 8px 0 14px;
+}
+.imports {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  gap: 24px;
+}
+.study-days {
+  gap: 4px;
+}
+.study-days button {
+  flex: 1;
+  padding-inline: 5px;
+  border: 1px solid var(--line);
+}
+.semester .topic-list {
+  max-height: 46vh;
+  overflow: auto;
+  margin-block: 16px;
+  border-block: 1px solid var(--line);
+}
+.topic-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 86px 44px;
+  align-items: center;
+  gap: 10px;
+  padding-block: 6px;
+}
+.topic-row .check {
+  margin: 0;
+}
+.topic-row input:not([type="checkbox"]) {
+  width: 100%;
+}
+.topic-row small {
+  display: block;
+  margin-top: 5px;
+}
+.topic-row label {
+  font-size: 13px;
+  margin: 0;
+}
+.topic-row + .topic-row,
+.study-block + .study-block {
+  border-top: 1px solid var(--line);
+}
+.study-block {
+  padding: 14px 4px;
+}
+.study-block strong {
+  flex: 1;
+  min-width: 100px;
+}
+.study-block span {
+  color: var(--brand);
+  font-size: 14px;
+}
+.semester [role="alert"] {
+  background: var(--warm);
+  padding: 12px;
+  border-radius: 10px;
+  margin-block: 10px;
+}
+.exports {
+  margin-bottom: 14px;
+  gap: 4px;
+}
+.exports small {
+  margin-right: auto;
+}
+.exports button,
+.source a {
+  color: var(--brand);
+}
+.source {
+  padding: 8px 12px;
+  background: var(--pale);
+  border-radius: 12px;
+}
+@media (max-width: 600px) {
+  .topic-row {
+    grid-template-columns: 40px minmax(0, 1fr) 46px;
+    gap: 4px;
+  }
+  .topic-row label:not(.check) {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+  }
+  .topic-row button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .topic-row .check {
+    width: 40px;
+  }
+  .imports {
+    gap: 0;
+    grid-template-columns: 1fr;
+  }
+  .study-block small,
+  .exports small {
+    width: 100%;
+  }
+  .exports button {
+    font-size: 13px;
+  }
+}

@@ -51,6 +51,7 @@ import {
   type Goal,
   type Settings,
 } from "./plan";
+import { Study, SourceLink, ExportCalendar } from "./study";
 import tram from "./tram.png";
 import "./style.css";
 
@@ -320,6 +321,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     const fd = new FormData(e.currentTarget),
       get = (k: string) => String(fd.get(k) ?? "").trim();
     const task: Task = {
+      source: edit?.source,
       id: edit?.id ?? crypto.randomUUID(),
       title: get("title"),
       date: get("date"),
@@ -539,6 +541,21 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               })}
             </div>
           )}
+          <div hidden={view !== "Study"}>
+            <Study
+              plan={plan}
+              clock={localClock}
+              commit={commit}
+              saving={saving}
+              show={(d) => {
+                date(d);
+                go("Calendar");
+              }}
+            />
+          </div>
+          {view === "Calendar" && (
+            <ExportCalendar day={day} tasks={tasks} space={space} />
+          )}
           {view === "Goals" && (
             <Goals
               goals={settings.goals}
@@ -660,6 +677,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                       <strong>{t.title}</strong>
                       <small>
                         {t.kind}
+                        {t.source && " · PDF p. " + t.source.page}
                         {t.goal &&
                           " · " +
                             settings.goals.find((g) => g.id === t.goal)?.title}
@@ -840,7 +858,9 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               </p>
               <p>
                 Stored in this browser only. Clearing site data can erase all
-                workspaces. JSON includes the last undo step. Keep it private.
+                workspaces. JSON includes undo history and any PDF names,
+                fingerprints and page references. Original PDFs stay separate.
+                Keep it private.
               </p>
               <button
                 className="primary"
@@ -990,6 +1010,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                   ))}
                 </select>
               </label>
+              {edit?.source && <SourceLink source={edit.source} />}
               <Links
                 settings={settings}
                 tasks={tasks}
