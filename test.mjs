@@ -21,3 +21,18 @@ assert.throws(() => change(result, 0, tasks));
 assert.equal(conflicts(result.tasks).length, 0);
 assert.deepEqual(change(result, 1, result.previous).tasks, tasks);
 console.log("Planner checks passed");
+
+import {archive, defaults, parseBackup, validPlan} from "./src/storage.ts";
+const original={rev:7,tasks,previous:result.tasks};
+const current=archive(defaults[1],original);
+const parse=value=>parseBackup(JSON.stringify(value));
+assert.deepEqual(parse(current),{profile:defaults[1],plan:original});
+assert.deepEqual(parse({space:"personal",plan:{tasks}}).plan,{rev:0,tasks});
+assert.throws(()=>parse({...current,version:4}));
+assert.throws(()=>parse({...current,space:"unknown"}));
+assert.throws(()=>parse({...current,plan:{...original,previous:[{}]}}));
+assert.equal(validPlan({...original,tasks:[a,a]}),false);
+for(const invalid of [{date:"2027-02-29"},{end:1440},{start:10.1},{done:1},{kind:"invalid"},{title:" "}]) {
+  assert.equal(validPlan({...original,tasks:[{...a,...invalid}]}),false);
+}
+console.log("Storage validation checks passed");

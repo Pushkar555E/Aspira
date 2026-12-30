@@ -25,3 +25,11 @@ Owner requested Phase 2, GitHub and Vercel. Added responsive sidebar and bottom 
 npm.cmd test and npm.cmd run build passed. Headless Chrome with touch emulation passed standalone tests for 16 routes across 320–1366 px, keyboard navigation, review/cancel/apply/reload/undo, search, completion and backup validation. Python smoke test updated but not run. Physical mobile and browser zoom checks remain. Large bundled illustration still triggers a Vite size warning.
 
 Private GitHub repository Pushkar555E/Aspira. Production on Vercel Hobby, https://aspira-eta.vercel.app. Verified free plan on 2026-12-30. No paid add-ons. Standalone file remains the fallback. Initial hosted test found offline reload failed after hash navigation. Strip the fragment before looking up the public shell in the service worker. Phase 3 starts with migration and recovery tests for existing workspaces before IndexedDB.
+
+## 2026-12-30 · Phase 3 · v0.3
+
+Owner requested Phase 3, GitHub and Vercel with data preservation and zero spend. Verified existing pushakr-test team on Hobby. No paid services or new runtime dependencies. Automatic deployment from main targets https://aspira-eta.vercel.app.
+
+src/storage.ts and src/workspaces.tsx add transactional IndexedDB storage, named profiles, revision checks, migration, validation and recovery. src/main.tsx and src/style.css connect backup, restore and reversible clearing. Updated package versions, standalone Aspira.html, README, test.mjs, verify.py and storage-check.cjs. Legacy localStorage task records remain unchanged. Keep the same browser profile and path and close older builds. The old plans do not receive future edits.
+
+npm.cmd test and npm.cmd run build passed. Chrome with an isolated synthetic v0.2 standalone copy passed migration, undo after reload, original record retention, profile separation, fresh restores, invalid input rejection, corrupt record recovery, stale write rejection, denied storage and transaction rollback. The production build still warns about the embedded artwork size. Personal browser data was not inspected. Physical Android and Python smoke tests remain unverified. Next is Phase 4 goals and scheduling with locked and missed blocks.

@@ -33,7 +33,7 @@ with sync_playwright() as x:
  p.screenshot(path='screenshots/phone.png',full_page=True)
  p.get_by_label('Workspace').select_option('personal')
  click('Add task');p.locator('[name=title]').fill('Proof');click('Create task');check('Proof')
- p.get_by_label('Complete Proof').check();p.reload();assert p.get_by_label('Complete Proof').is_checked()
+ p.get_by_label('Complete Proof').click();p.get_by_text('Task completed',exact=False).first.wait_for();p.reload();assert p.get_by_label('Complete Proof').is_checked()
  click('Proof');p.locator('[name=title]').fill('Revised');click('Save changes')
  click('Revised');click('Delete');click('Confirm delete');check('No tasks here yet.')
  click('Undo last change');click('More');click('Tasks');check('Revised');click('More');click('Calendar');check('Revised')

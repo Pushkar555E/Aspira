@@ -25,15 +25,18 @@ import {
   CalendarCheck,
   HardDrive,
 } from "lucide-react";
-import {
-  sample,
-  conflicts,
-  change,
-  propose,
-  type Task,
-  type Plan,
-} from "./plan";
+import { sample, conflicts, change, propose, type Task } from "./plan";
 import { Navigation, Panel, currentView, type View } from "./navigation";
+import {
+  archive,
+  categories,
+  writePlan,
+  loadPlan,
+  validDay,
+  Stale,
+  addProfile,
+} from "./storage";
+import { Workspaces, download, readBackup, type Session } from "./workspaces";
 import tram from "./tram.png";
 import "./style.css";
 
@@ -77,22 +80,19 @@ function save(k: string, v: string) {
     return false;
   }
 }
-const friday =
-  read("friday") || shift(today, (5 - new Date().getDay() + 7) % 7);
-save("friday", friday);
-const load = (space: string): Plan =>
-  JSON.parse(read(space) || "null") ?? {
-    rev: 0,
-    tasks: space === "demo" ? sample(friday) : [],
-  };
-const categories = ["Study", "Project", "Personal", "Event"];
+const storedFriday = read("friday");
+const friday = validDay(storedFriday)
+  ? storedFriday
+  : shift(today, (5 - new Date().getDay() + 7) % 7);
+if (storedFriday === null) save("friday", friday);
 const themes = ["Light", "Dark", "System"];
-function App() {
-  const [space, setSpace] = useState(read("space") || "demo"),
+function App({ db, profile, profiles, initial, switchTo }: Session) {
+  const space = profile.id,
     demo = space === "demo";
-  const [plan, setPlan] = useState(() => load(space));
+  const [plan, setPlan] = useState(initial);
+  const storedDay = read(space + "Day");
   const [day, setDay] = useState(
-    read(space + "Day") || (demo ? friday : today),
+    validDay(storedDay) ? storedDay : demo ? friday : today,
   );
   const [view, setView] = useState(currentView);
   const [query, setQuery] = useState("");
@@ -117,7 +117,9 @@ function App() {
     [edit, setEdit] = useState<Task>(),
     [error, setError] = useState("");
   const [message, setMessage] = useState(""),
-    [failed, setFailed] = useState(!read("friday"));
+    [saving, setSaving] = useState(false);
+  const pendingWrite = React.useRef(false);
+  const channel = React.useRef<BroadcastChannel | null>(null);
   const [filter, setFilter] = useState("All");
   const [collapsed, setCollapsed] = useState(false);
   const tasks = [...plan.tasks].sort(
@@ -149,19 +151,47 @@ function App() {
     setModal("");
     setError("");
   }
-  function commit(next: Task[] | undefined, notice: string) {
-    const stored = load(space);
-    if (!failed && stored.rev !== plan.rev) {
-      setPlan(stored);
+  async function commit(
+    next: Task[] | undefined,
+    notice: string,
+    restoredUndo?: Task[],
+  ) {
+    if (pendingWrite.current) return false;
+    pendingWrite.current = true;
+    setSaving(true);
+    try {
+      const updated = change(plan, plan.rev, next);
+      if (
+        restoredUndo &&
+        plan.rev === 0 &&
+        !plan.tasks.length &&
+        !plan.previous
+      )
+        updated.previous = restoredUndo;
+      await writePlan(db, space, plan, updated);
+      setPlan(updated);
       close();
-      setMessage("Plan updated in another tab. Please review again.");
-      return;
+      setMessage(notice);
+      channel.current?.postMessage(space);
+      return true;
+    } catch (e) {
+      if (e instanceof Stale) {
+        const latest = await loadPlan(db, space).catch(() => null);
+        if (latest?.plan) {
+          setPlan(latest.plan);
+          close();
+          setMessage("Plan changed in another tab. Review it before retrying.");
+          return false;
+        }
+      }
+      setError(
+        "Could not save. Your previous plan is unchanged. Check browser storage and retry.",
+      );
+      return false;
+    } finally {
+      pendingWrite.current = false;
+      setSaving(false);
     }
-    const updated = change(plan, plan.rev, next);
-    setFailed(!save(space, JSON.stringify(updated)));
-    setPlan(updated);
-    close();
-    setMessage(notice);
   }
   useEffect(() => {
     if (message) {
@@ -170,21 +200,27 @@ function App() {
     }
   }, [message]);
   useEffect(() => {
-    const update = () => {
-      if (load(space).rev !== plan.rev && !failed) {
-        setPlan(load(space));
-        close();
-        setMessage("Plan refreshed from another tab.");
+    if (!("BroadcastChannel" in window)) return;
+    const bus = new BroadcastChannel("aspira-plans");
+    channel.current = bus;
+    bus.onmessage = async (e) => {
+      if (e.data !== space || pendingWrite.current || modal) return;
+      const current = await loadPlan(db, space).catch(() => null);
+      if (current?.plan) {
+        const latest = current.plan;
+        setPlan((old) => (old.rev < latest.rev ? latest : old));
       }
     };
-    window.addEventListener("storage", update);
-    return () => window.removeEventListener("storage", update);
-  }, [plan, space, failed]);
+    return () => {
+      channel.current = null;
+      bus.close();
+    };
+  }, [db, space, modal]);
   function open(t?: Task) {
     setEdit(t);
     setModal("edit");
   }
-  function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget),
       get = (k: string) => String(fd.get(k)).trim();
@@ -212,10 +248,13 @@ function App() {
       setError("Uncheck Fixed time before moving this task.");
       return;
     }
-    commit(
-      [...tasks.filter((t) => t.id !== task.id), task],
-      edit ? "Task updated" : "Task added",
-    );
+    if (
+      !(await commit(
+        [...tasks.filter((t) => t.id !== task.id), task],
+        edit ? "Task updated" : "Task added",
+      ))
+    )
+      return;
     date(task.date);
     setQuery("");
     if (!agenda || (view === "Study" && task.kind !== "Study")) go("Today");
@@ -257,7 +296,7 @@ function App() {
           </button>
           <small>
             <HardDrive />
-            {failed ? "Memory only" : "Local storage"}
+            {saving ? "Saving…" : "IndexedDB"}
           </small>
         </footer>
       </aside>
@@ -273,23 +312,15 @@ function App() {
           <select
             aria-label="Workspace"
             value={space}
-            onChange={(e) => {
-              if (
-                failed &&
-                !confirm("Unsaved changes will be lost. Switch anyway?")
-              )
-                return;
-              const v = e.target.value;
-              save("space", v);
-              setSpace(v);
-              setPlan(load(v));
-              setDay(read(v + "Day") || (v === "demo" ? friday : today));
-              go("Today");
-              setMessage("");
-            }}
+            disabled={saving}
+            onChange={(e) => switchTo(e.target.value)}
           >
-            <option value="demo">Demo workspace</option>
-            <option value="personal">My workspace</option>
+            {profiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+            <option value="new">+ New workspace</option>
           </select>
           <div className="themes">
             {[Sun, Moon, Monitor].map((Icon, i) => (
@@ -324,11 +355,7 @@ function App() {
           </button>
         </header>
         <article>
-          {failed && (
-            <p role="alert">
-              Storage unavailable. Export tasks before leaving.
-            </p>
-          )}
+          {!modal && error && <p role="alert">{error}</p>}
           <section className="hero">
             <img src={tram} alt="" />
             <div>
@@ -336,7 +363,7 @@ function App() {
                 {(!agenda && view !== "Assistant") || all
                   ? demo
                     ? "DEMO WORKSPACE"
-                    : "MY WORKSPACE"
+                    : profile.name
                   : label(day, {
                       weekday: "long",
                       month: "long",
@@ -602,7 +629,7 @@ function App() {
           ref={(el) => {
             if (el && !el.open) el.showModal();
           }}
-          onCancel={close}
+          onCancel={(e) => (saving ? e.preventDefault() : close())}
           aria-labelledby="title"
         >
           <div className="row">
@@ -617,104 +644,113 @@ function App() {
                     ? "Delete task?"
                     : "Review conflict"}
             </h2>
-            <button aria-label="Close" onClick={close}>
+            <button disabled={saving} aria-label="Close" onClick={close}>
               <X />
             </button>
           </div>
           {modal === "backup" ? (
             <>
               <p>
-                Save a copy of your current tasks. Keep the file private.
-                Browser data can be cleared or lost when the app moves.
+                <strong>{profile.name}</strong> · {tasks.length} tasks
+              </p>
+              <p>
+                Stored in this browser only. Clearing site data can erase all
+                workspaces. JSON includes the last undo step. Keep it private.
               </p>
               <button
-                title="Download task backup"
-                onClick={() => {
-                  const url = URL.createObjectURL(
-                    new Blob(
-                      [
-                        JSON.stringify(
-                          { space, plan: { tasks: plan.tasks } },
-                          null,
-                          2,
-                        ),
-                      ],
-                      { type: "application/json" },
-                    ),
-                  );
-                  const el = document.createElement("a");
-                  el.href = url;
-                  el.download = "Aspira-" + space + ".json";
-                  el.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 2000);
-                }}
+                className="primary"
+                onClick={() => download(space, archive(profile, plan))}
               >
                 <Download />
-                <span>Download JSON</span>
+                Download JSON
               </button>
               <label>
                 Restore from JSON
                 <input
                   type="file"
                   accept=".json"
+                  disabled={saving}
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
-                    if (!file) return;
                     e.target.value = "";
+                    if (!file) return;
+                    setSaving(true);
+                    setError("");
                     try {
-                      if (file.size > 5000000) throw Error();
-                      const data = JSON.parse(await file.text());
-                      const rows: Task[] = data.plan.tasks;
-                      if (data.space !== space) {
+                      const backup = await readBackup(file);
+                      if (backup.profile.id !== space) {
+                        if (
+                          !profiles.some((p) => p.id === backup.profile.id) &&
+                          backup.profile.id.startsWith("profile-")
+                        ) {
+                          if (
+                            confirm(
+                              "Create a separate workspace named " +
+                                backup.profile.name +
+                                " with " +
+                                backup.plan.tasks.length +
+                                " tasks?",
+                            )
+                          ) {
+                            await addProfile(db, backup.profile, backup.plan);
+                            save("v3.selected", backup.profile.id);
+                            location.reload();
+                          }
+                          return;
+                        }
                         setError(
                           "Select the matching workspace before restoring.",
                         );
                         return;
                       }
                       if (
-                        !Array.isArray(rows) ||
-                        new Set(rows.map((t) => t.id)).size !== rows.length ||
-                        !rows.every(
-                          (t) =>
-                            typeof t.id === "string" &&
-                            typeof t.title === "string" &&
-                            t.title.trim() &&
-                            t.title.length <= 100 &&
-                            /^\d{4}-\d{2}-\d{2}$/.test(t.date) &&
-                            shift(t.date, 0) === t.date &&
-                            categories.includes(t.kind) &&
-                            typeof t.locked === "boolean" &&
-                            typeof t.done === "boolean" &&
-                            Number.isInteger(t.start) &&
-                            Number.isInteger(t.end) &&
-                            t.start >= 0 &&
-                            t.end < 1440 &&
-                            t.start < t.end,
-                        )
-                      )
-                        throw Error();
-                      if (
                         confirm(
                           "Replace " +
                             tasks.length +
-                            " tasks with " +
-                            rows.length +
-                            " from the backup?",
+                            " tasks in " +
+                            profile.name +
+                            " with " +
+                            backup.plan.tasks.length +
+                            " from this backup?",
                         )
                       ) {
-                        commit(rows, "Backup restored");
-                        go("Tasks");
-                        setFilter("All");
+                        if (
+                          await commit(
+                            backup.plan.tasks,
+                            "Backup restored",
+                            backup.plan.previous,
+                          )
+                        )
+                          go("Tasks");
                       }
                     } catch {
                       setError(
-                        "Invalid backup. Choose an Aspira task export under 5 MB.",
+                        "Restore failed. Check the backup format, size (50 MB maximum) and available storage.",
                       );
+                    } finally {
+                      setSaving(false);
                     }
                   }}
                 />
               </label>
-              {error && <p role="alert">{error}</p>}
+              <button
+                className="danger"
+                disabled={saving || !tasks.length}
+                onClick={async () => {
+                  if (
+                    confirm(
+                      "Clear all " +
+                        tasks.length +
+                        " tasks in " +
+                        profile.name +
+                        "? Download a backup first. Undo is available until the next edit.",
+                    )
+                  )
+                    await commit([], "Tasks cleared");
+                }}
+              >
+                Clear tasks
+              </button>
             </>
           ) : modal === "edit" ? (
             <form onSubmit={submit}>
@@ -774,7 +810,6 @@ function App() {
                 />
                 Fixed time
               </label>
-              {error && <p role="alert">{error}</p>}
               <div className="row">
                 {edit && (
                   <button
@@ -860,6 +895,7 @@ function App() {
               </div>
             </>
           )}
+          {error && <p role="alert">{error}</p>}
         </dialog>
       )}
     </div>
@@ -874,4 +910,11 @@ if (
     document.getElementById("offline-warning")?.removeAttribute("hidden");
   });
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Workspaces
+    demo={sample(friday)}
+    selected={read("v3.selected") ?? read("space") ?? "demo"}
+  >
+    {(session) => <App {...session} />}
+  </Workspaces>,
+);

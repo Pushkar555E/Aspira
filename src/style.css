@@ -819,3 +819,27 @@ article {
     justify-content: center;
   }
 }
+.recovery {
+  max-width: 580px;
+  margin: 8vh auto;
+  overflow-wrap: anywhere;
+}
+.recovery h1 {
+  font-size: 32px;
+}
+header select {
+  max-width: min(32vw, 290px);
+}
+dialog p,
+.eyebrow {
+  overflow-wrap: anywhere;
+}
+.eyebrow {
+  display: block;
+  max-width: 36ch;
+}
+@media (max-width: 680px) {
+  header select {
+    max-width: none;
+  }
+}
