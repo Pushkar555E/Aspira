@@ -1,4 +1,4 @@
-# Aspira v0.7 • Local planner
+# Aspira v0.8 • Local planner
 
 Open Aspira.html in Chrome or Edge for standalone use. No server, account or API key needed. Keep the file at the same path in the same browser profile. Opening another copy, clearing site data or using a private window can separate or erase local data. Use Backup to download your tasks regularly. Backup files are readable JSON and can include the previous task list, even after clearing tasks.
 
@@ -8,6 +8,21 @@ Open Aspira.html in Chrome or Edge for standalone use. No server, account or API
 2. Switch to My workspace using the top selector. Choose Add task. Enter a name, date and a same-day time range. Fixed time prevents automatic moves. Click a task name to edit or delete it.
 3. Open More → Tasks to search and filter by status and Calendar to browse days. Check a box to finish a task. One undo is available per workspace until the next edit.
 4. Open Backup (under More on phones) to export or restore in the matching workspace. Restore replaces the current tasks after confirmation. Export first.
+
+## Phase 8 alerts
+
+Open **Inbox → Quiet hours** to pause the bell during a daily interval in your device time zone. This is off by default. The bell refreshes about every 30 seconds while open. Inbox remains readable. A 23:00 reminder during 22:00–07:00 quiet hours counts again at 07:00 if still outstanding. No browser push or unattended delivery is enabled.
+
+Under **Test delivery**, simulate success, failure or a timeout without contacting any provider. After a failure, retry manually when the delay expires. Delays double from 30 seconds up to one hour. A timeout leaves the outcome uncertain and blocks a duplicate attempt. Clear the simulated result to start a new test. Backup version 8 includes each workspace's hours and latest test result. The database schema is unchanged.
+
+### Optional private Telegram pilot
+
+The website cannot send messages. For an owner-run trial on one trusted machine with Node 26, use a real watched event that changed to open and is still unread, current and fresh. Check the organizer again if needed. Outside quiet hours, **Inbox → Private Telegram pilot** can download an alert file containing only an opaque ID, timestamps, quiet hours and time zone. It expires within 15 minutes or sooner at the deadline or event end. Delete it after use. It is a snapshot and cannot reflect later changes. Check the current event and quiet hours before sending.
+
+1. Run **node pilot.mjs path-to-alert.json** locally for a preview. Use only a file you just exported. The script does not take a workspace backup.
+2. If opting in, use your own bot and a private chat you have started. Set ASPIRA_BOT_TOKEN and ASPIRA_CHAT_ID in that private process environment only. Never include them in Vite variables, logs, repository files or the website. Review the [Telegram terms](https://telegram.org/tos/bot-developers) and [free limits](https://core.telegram.org/bots/faq). Keep paid broadcasts disabled. The script requests a single message with paid broadcasting explicitly off.
+3. Run the same command with **--send** only when ready. Verify the destination suffix and generic text before typing **SEND**. Telegram receives the chat ID and text through its Bot API. No task, title, URL, event details or backup is transmitted. Allow at least a second between messages. Stop running the tool and unset credentials to disable it.
+4. Check the terminal for results. Retry transient failures manually after the displayed time with a valid file for the same opening. If uncertain or interrupted, inspect the chat before doing anything else. The tool fails closed. Local receipts in ~/.aspira-receipts use a hash per chat and transition. Old JSON receipts are pruned after 30 days on subsequent runs. A crash can leave a lock for manual review. Removing receipts or switching machines loses duplicate protection. There is no automatic synchronization with Inbox.
 
 ## Phase 7 discovery
 
@@ -69,7 +84,7 @@ Before upgrading, export important workspaces when possible. Close old tabs and 
 
 Use **+ New workspace** in the selector for a separate plan. Workspaces share the browser profile and theme. They do not protect against another person using that profile. Use separate browser profiles for privacy. Export each workspace separately. Keep the JSON private because it can include deleted tasks in undo history.
 
-Restore accepts v0.1/v0.2 task exports and version 3 through 7 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
+Restore accepts v0.1/v0.2 task exports and version 3 through 8 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
 
 ## Phase 2 navigation
 
@@ -87,7 +102,7 @@ npm.cmd test
 npm.cmd run dev
 ~~~
 
-Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 7 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
+Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 8 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
 
 ## Learn the project
 
@@ -98,7 +113,7 @@ Open the local address printed by Vite. The dev server has its own browser stora
 - src/planning.tsx contains goal, capacity, prerequisite and missed-task controls.
 - src/main.tsx renders the interface, manages separate workspaces and records the previous task list on each change. Only one previous version is retained.
 - src/storage.ts validates records and controls IndexedDB transactions. src/workspaces.tsx handles selection and recovery.
-- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.6 standalone HTML path as an optional argument for an upgrade test.
+- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.7 standalone HTML path as an optional argument for an upgrade test.
 - src/style.css contains layout and themes. src/tram.png is the generated Kolkata illustration.
 - test.mjs checks pure planner rules. bundle.mjs embeds the compiled assets into one file.
 - verify.py is an optional browser smoke test. With Python Playwright and its Chromium installed, run it after building in a disposable checkout. Screenshots are written for inspection.

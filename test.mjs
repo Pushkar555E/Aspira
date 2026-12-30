@@ -31,7 +31,7 @@ assert.deepEqual(parse({ space: "personal", plan: { tasks } }).plan, {
   rev: 0,
   tasks,
 });
-assert.throws(() => parse({ ...current, version: 8 }));
+assert.throws(() => parse({ ...current, version: 9 }));
 assert.throws(() => parse({ ...current, space: "unknown" }));
 assert.throws(() =>
   parse({ ...current, plan: { ...original, previous: [{}] } }),
@@ -512,3 +512,129 @@ assert.equal(
 );
 approved.pop();
 console.log("Approved feed, access limits and incomplete observations passed");
+import {
+  availableAt,
+  receipt,
+  validAlerts,
+  canAttempt,
+  pilotText,
+  lifetime,
+} from "./src/alerts.ts";
+import { deliver } from "./pilot.mjs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  unlinkSync,
+  rmdirSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const quiet = { enabled: true, start: "22:00", end: "07:00" };
+const night = localInstant("2027-01-01", 1380),
+  morning = localInstant("2027-01-02", 420);
+assert.equal(availableAt(quiet, night), morning);
+assert.equal(availableAt(quiet, morning - 1), morning);
+assert.equal(availableAt(quiet, morning), morning);
+assert.equal(
+  availableAt({ ...quiet, start: "09:00", end: "11:00" }, seen),
+  seen + 3600000,
+);
+assert.equal(availableAt({ ...quiet, enabled: false }, night), night);
+assert(!validAlerts({ quiet: { ...quiet, start: "24:00" } }));
+const failedTest = receipt("failed", seen);
+assert(!canAttempt(failedTest, quiet, seen + 29999));
+assert(canAttempt(failedTest, quiet, seen + 30000));
+assert.equal(receipt("failed", seen + 30000, failedTest).retryAt, seen + 90000);
+const alertsPlan = {
+  ...trackedPlan,
+  settings: { ...trackedPlan.settings, alerts: { quiet, test: failedTest } },
+};
+assert.deepEqual(parse(archive(defaults[1], alertsPlan)).plan, alertsPlan);
+assert.deepEqual(
+  parse({ ...archive(defaults[1], trackedPlan), version: 7 }).plan,
+  trackedPlan,
+);
+assert(
+  !validPlan({
+    ...alertsPlan,
+    settings: {
+      ...alertsPlan.settings,
+      alerts: { quiet, test: { ...failedTest, result: "invalid" } },
+    },
+  }),
+);
+const dir = mkdtempSync(join(tmpdir(), "aspira-test-"));
+try {
+  let at = seen,
+    total = 0;
+  const ticket = {
+    quiet,
+    id: "b".repeat(64),
+    zone: "Test",
+    issued: seen,
+    expires: seen + lifetime,
+  };
+  const args = {
+    ticket,
+    dir,
+    chat: "12345",
+    token: "1:fixture",
+    zone: "Test",
+    clock: () => at,
+    request: async (url, options) => {
+      total++;
+      assert.deepEqual(JSON.parse(options.body), {
+        chat_id: "12345",
+        text: pilotText,
+        allow_paid_broadcast: false,
+        protect_content: true,
+      });
+      return total === 1
+        ? Response.json(
+            { ok: false, parameters: { retry_after: 60 } },
+            { status: 429 },
+          )
+        : Response.json({ ok: true });
+    },
+  };
+  await Promise.all([deliver(args), deliver(args)]);
+  assert.equal(total, 1);
+  at += 59999;
+  assert.match(await deliver(args), /Retry after/);
+  assert.equal(total, 1);
+  at++;
+  await deliver(args);
+  await deliver(args);
+  assert.equal(total, 2);
+  const timed = {
+    ...args,
+    ticket: { ...ticket, id: "c".repeat(64) },
+    request: async () => {
+      total++;
+      throw Error();
+    },
+  };
+  assert.match(await deliver(timed), /uncertain/);
+  await deliver(timed);
+  assert.equal(total, 3);
+  at = ticket.expires;
+  await assert.rejects(deliver(args));
+  at = night;
+  assert.match(
+    await deliver({
+      ...args,
+      ticket: { ...ticket, issued: night, expires: night + lifetime },
+    }),
+    /Quiet hours/,
+  );
+  assert.equal(total, 3);
+  for (const file of readdirSync(dir))
+    assert(!readFileSync(join(dir, file), "utf8").includes("fixture"));
+} finally {
+  for (const file of readdirSync(dir)) unlinkSync(join(dir, file));
+  rmdirSync(dir);
+}
+console.log(
+  "Quiet hours, backup, transient retry, uncertain result, expiry and duplicate protection passed",
+);

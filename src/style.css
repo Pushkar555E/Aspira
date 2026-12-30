@@ -1469,3 +1469,21 @@ header button[aria-label="Inbox"] {
     text-align: left;
   }
 }
+
+.alert-panel details {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.alert-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.alert-panel summary svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.alert-panel button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

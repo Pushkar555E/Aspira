@@ -1,3 +1,5 @@
+import { AlertPanel } from "./AlertPanel";
+import { availableAt, defaultAlerts } from "./alerts";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -132,9 +134,14 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
   currentTime.setMinutes(now.minute);
   const listings = settings.listings ?? [];
   const checkedAt = Date.now();
+  const alerts = settings.alerts ?? defaultAlerts;
   const dueCount =
-    notices(listings, checkedAt).filter((n) => !n.read && n.at <= checkedAt)
-      .length +
+    notices(listings, checkedAt).filter(
+      (n) =>
+        !n.read &&
+        n.at <= checkedAt &&
+        (!n.event.deadline || checkedAt < n.event.deadline),
+    ).length +
     plan.tasks.filter((t) => {
       const at = reminderAt(t);
       return at && at <= currentTime;
@@ -205,7 +212,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     notice: string,
     nextSettings: Settings = settings,
     restored?: Plan,
-    preferenceOnly: false | "assistant" | "listings" = false,
+    preferenceOnly: false | "assistant" | "listings" | "alerts" = false,
   ) {
     if (pendingWrite.current) return false;
     pendingWrite.current = true;
@@ -219,9 +226,11 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             previousSettings: plan.previous
               ? {
                   ...(plan.previousSettings ?? base),
-                  ...(preferenceOnly === "assistant"
-                    ? { assistant: nextSettings.assistant }
-                    : { listings: nextSettings.listings }),
+                  ...(preferenceOnly === "alerts"
+                    ? { alerts: nextSettings.alerts }
+                    : preferenceOnly === "assistant"
+                      ? { assistant: nextSettings.assistant }
+                      : { listings: nextSettings.listings }),
                 }
               : undefined,
           }
@@ -527,11 +536,12 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             onClick={() => go("Inbox")}
           >
             <Bell />
-            {dueCount > 0 && (
-              <span className="due-count" role="status">
-                {dueCount}
-              </span>
-            )}
+            {dueCount > 0 &&
+              availableAt(alerts.quiet, checkedAt) === checkedAt && (
+                <span className="due-count" role="status">
+                  {dueCount}
+                </span>
+              )}
           </button>
           <button
             className="primary add"
@@ -670,7 +680,27 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             />
           )}
           {view === "Inbox" && (
-            <Inbox tasks={tasks} open={open} now={currentTime} />
+            <>
+              <AlertPanel
+                alerts={alerts}
+                now={checkedAt}
+                clock={Date.now}
+                saving={saving}
+                save={(next) =>
+                  commit(
+                    plan.tasks,
+                    "Alert settings saved",
+                    { ...settings, alerts: next },
+                    undefined,
+                    "alerts",
+                  )
+                }
+                count={dueCount}
+                rows={listings}
+                space={space}
+              />
+              <Inbox tasks={tasks} open={open} now={currentTime} />
+            </>
           )}
           {view === "Discover" && (
             <Discover
