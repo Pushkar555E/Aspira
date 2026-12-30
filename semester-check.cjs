@@ -66,9 +66,21 @@ function fixture(blank = false) {
       await p.context().setOffline(true);
       await p.reload();
     }
-    const requests = [];
+    // Reload emits request events even when the service worker serves cached files.
+    const requests = new Set();
     p.on("request", (r) => {
-      if (/^https?:/.test(r.url())) requests.push(r.url());
+      if (/^https?:/.test(r.url())) requests.add(r);
+    });
+    p.on("response", (response) => {
+      const r = response.request();
+      const asset = new URL(r.url());
+      if (
+        response.fromServiceWorker() &&
+        r.method() === "GET" &&
+        asset.origin === new URL(url).origin &&
+        !asset.search &&
+        (asset.pathname === "/" || /^\/assets\/index-[\w-]+\.(js|css)$/.test(asset.pathname))
+      ) requests.delete(r);
     });
     await field("Workspace").selectOption("personal");
     await p.getByText("No tasks here yet.").waitFor();
@@ -153,7 +165,7 @@ function fixture(blank = false) {
         buffer: Buffer.from(JSON.stringify(archive)),
       });
     await btn("Edit Queues").nth(1).waitFor();
-    assert.deepEqual(requests, []);
+    assert.deepEqual(Array.from(requests, (r) => r.url()), []);
     console.log(
       "Offline PDF review, image-only fallback, page references, ICS, undo and restore passed",
     );
