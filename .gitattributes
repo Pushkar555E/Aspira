@@ -1,0 +1,4 @@
+# Keep embedded CSV, notices and offline HTML identical across checkouts.
+* text=auto eol=lf
+*.png binary
+*.zip binary

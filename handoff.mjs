@@ -23,6 +23,7 @@ const files = [
   "docs/HANDOFF.md",
   "docs/RELEASE-REVIEW.md",
   "samples/tasks.csv",
+  ".gitattributes",
   ".gitignore",
   ".vercelignore",
   "package.json",
