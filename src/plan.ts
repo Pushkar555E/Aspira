@@ -1,3 +1,4 @@
+import type { Modules } from "./modules";
 import type { Alerts } from "./alerts";
 import type { Listing } from "./discovery";
 import type { Preferences } from "./assistant";
@@ -27,6 +28,7 @@ export type Goal = {
 export type Settings = {
   goals: Goal[];
   assistant?: Preferences;
+  modules?: Modules;
   alerts?: Alerts;
   listings?: Listing[];
   limit: number;

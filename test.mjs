@@ -31,7 +31,7 @@ assert.deepEqual(parse({ space: "personal", plan: { tasks } }).plan, {
   rev: 0,
   tasks,
 });
-assert.throws(() => parse({ ...current, version: 9 }));
+assert.throws(() => parse({ ...current, version: 10 }));
 assert.throws(() => parse({ ...current, space: "unknown" }));
 assert.throws(() =>
   parse({ ...current, plan: { ...original, previous: [{}] } }),
@@ -637,4 +637,96 @@ try {
 }
 console.log(
   "Quiet hours, backup, transient retry, uncertain result, expiry and duplicate protection passed",
+);
+import { initialModules, enabled, validModules } from "./src/modules.ts";
+import { preview as importPreview, parseText } from "./src/imports.ts";
+const disabledModules = { ...initialModules, Discover: false };
+const modulePlan = {
+  ...alertsPlan,
+  settings: { ...alertsPlan.settings, modules: disabledModules },
+};
+assert(!enabled(disabledModules, "Discover"));
+assert(enabled(disabledModules, "Calendar"));
+assert(!validModules({ ...disabledModules, Study: "no" }));
+assert.match(
+  respond(
+    "Show events",
+    "Discover",
+    modulePlan,
+    assistantDay,
+    assistantClock,
+    "id",
+  ).text,
+  /module is off/,
+);
+assert.deepEqual(parse(archive(defaults[1], modulePlan)).plan, modulePlan);
+assert.deepEqual(
+  parse({ ...archive(defaults[1], alertsPlan), version: 8 }).plan,
+  alertsPlan,
+);
+const sampleCsv =
+  'title,date,start,end,extra\r\n"Reading, part 1",2027-05-17,10:00,11:00,test\r\n"Reading, part 1",2027-05-17,10:00,11:00,test\r\nBad,2027-02-29,12:00,13:00,omit';
+const parsedCsv = parseText("csv", sampleCsv);
+const batch = await importPreview(parsedCsv, []);
+assert.equal(batch.items.length, 1);
+assert.equal(batch.duplicates, 1);
+assert.equal(batch.invalid, 1);
+assert.deepEqual(batch.ignored, ["extra"]);
+const incoming = batch.items[0].task;
+assert.equal((await importPreview(parsedCsv, [incoming])).duplicates, 2);
+assert(
+  (
+    await importPreview(parsedCsv, [
+      { ...incoming, id: "other", title: "Conflict" },
+    ])
+  ).items[0].overlap,
+);
+assert.throws(() => parseText("csv", 'title,date,start,end\n"unterminated'));
+assert.throws(() => parseText("json", '{"messages":[{}]}'));
+const checklist = "- [x] 2027-05-17 09:00-10:00 Homework";
+assert(
+  (await importPreview(parseText("md", checklist), [])).items[0].task.done,
+);
+assert.equal(
+  parseText("json", JSON.stringify({ messages: [{ text: checklist }] })).rows
+    .length,
+  1,
+);
+const localIcs = calendar([incoming], "demo", new Date(seen));
+assert.equal(
+  (await importPreview(parseText("ics", localIcs), [incoming])).duplicates,
+  1,
+);
+const importedEvent = (await importPreview(parseText("ics", localIcs), []))
+  .items[0].task;
+assert.equal(
+  (
+    await importPreview(
+      parseText("ics", localIcs.replace("Reading", "Changed")),
+      [importedEvent],
+    )
+  ).changed,
+  1,
+);
+assert.equal(
+  parseText(
+    "ics",
+    localIcs.replace("BEGIN:VEVENT", "BEGIN:VEVENT\r\nRRULE:FREQ=WEEKLY"),
+  ).invalid,
+  1,
+);
+console.log(
+  "Module policies, v8 upgrade, CSV, chat, Markdown, ICS, overlaps and deduplication passed",
+);
+await assert.rejects(
+  importPreview(parsedCsv, [], () => false),
+  /cancelled/,
+);
+assert.throws(
+  () =>
+    parseText(
+      "ics",
+      localIcs.replace("VERSION:2.0", "VERSION:2.0\r\nMETHOD:CANCEL"),
+    ),
+  /cancellations/,
 );

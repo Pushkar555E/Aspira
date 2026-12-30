@@ -1,3 +1,4 @@
+import { enabled, type Modules } from "./modules";
 import {
   House,
   Bot,
@@ -64,26 +65,28 @@ export function currentView(): View {
   );
 }
 
-type Props = { view: View; go: (v: View) => void };
-export function Navigation({ view, go }: Props) {
+type Props = { modules: Modules; view: View; go: (v: View) => void };
+export function Navigation({ modules, view, go }: Props) {
   return (
     <nav aria-label="Main">
-      {primary.map((v) => {
-        const Icon = icons[v];
-        return (
-          <button
-            key={v}
-            title={v}
-            aria-label={v}
-            aria-current={view === v ? "page" : undefined}
-            className={desktop.includes(v) ? "desktop" : ""}
-            onClick={() => go(v)}
-          >
-            <Icon aria-hidden />
-            <span>{v}</span>
-          </button>
-        );
-      })}
+      {primary
+        .filter((v) => enabled(modules, v))
+        .map((v) => {
+          const Icon = icons[v];
+          return (
+            <button
+              key={v}
+              title={v}
+              aria-label={v}
+              aria-current={view === v ? "page" : undefined}
+              className={desktop.includes(v) ? "desktop" : ""}
+              onClick={() => go(v)}
+            >
+              <Icon aria-hidden />
+              <span>{v}</span>
+            </button>
+          );
+        })}
     </nav>
   );
 }
@@ -91,14 +94,11 @@ export function Navigation({ view, go }: Props) {
 const upcoming = {
   Library:
     "Notes, files and PDF search are planned. For now, search your task titles.",
-  Rewards:
-    "Offer tracking is planned. No rewards or merchandise are guaranteed.",
-  Modules:
-    "Module preferences are planned. Explore the available tools in More.",
   Automations:
     "No background jobs are running. Schedule changes require your review.",
 };
 export function Panel({
+  modules,
   view,
   go,
   backup,
@@ -108,19 +108,21 @@ export function Panel({
   if (view === "More")
     return (
       <section className="tools" aria-label="Planner tools">
-        {[...desktop, ...secondary].map((v) => {
-          const Icon = icons[v];
-          return (
-            <button
-              key={v}
-              className={"card " + (desktop.includes(v) ? "phone" : "")}
-              onClick={() => go(v)}
-            >
-              <Icon />
-              {v}
-            </button>
-          );
-        })}
+        {[...desktop, ...secondary]
+          .filter((v) => enabled(modules, v))
+          .map((v) => {
+            const Icon = icons[v];
+            return (
+              <button
+                key={v}
+                className={"card " + (desktop.includes(v) ? "phone" : "")}
+                onClick={() => go(v)}
+              >
+                <Icon />
+                {v}
+              </button>
+            );
+          })}
         <button className="card phone" onClick={backup}>
           Backup
         </button>

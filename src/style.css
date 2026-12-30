@@ -1487,3 +1487,47 @@ header button[aria-label="Inbox"] {
   overflow-wrap: anywhere;
   max-width: 100%;
 }
+
+.module-switch,
+.file-rows label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.module-switch small {
+  display: block;
+  margin-top: 4px;
+}
+.module-panel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--brand);
+}
+.module-panel input[type="file"],
+.module-panel select,
+.module-panel button {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+.module-panel label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.module-panel hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 20px 0;
+}
+.file-rows {
+  max-height: 320px;
+  overflow: auto;
+  margin: 12px 0;
+}
+.module-panel .fixed {
+  margin: 14px 0;
+}

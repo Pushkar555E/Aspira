@@ -1,3 +1,5 @@
+import { ModulePanel, Rewards } from "./ModulePanel";
+import { enabled, initialModules } from "./modules";
 import { AlertPanel } from "./AlertPanel";
 import { availableAt, defaultAlerts } from "./alerts";
 import React, { useState, useEffect } from "react";
@@ -132,7 +134,8 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
   const preferences = settings.assistant ?? assistantDefaults;
   const currentTime = new Date(now.day + "T00:00:00");
   currentTime.setMinutes(now.minute);
-  const listings = settings.listings ?? [];
+  const modules = settings.modules ?? initialModules;
+  const listings = modules.Discover ? (settings.listings ?? []) : [];
   const checkedAt = Date.now();
   const alerts = settings.alerts ?? defaultAlerts;
   const dueCount =
@@ -150,7 +153,8 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
   const [day, setDay] = useState(
     validDay(storedDay) ? storedDay : demo ? friday : today,
   );
-  const [view, setView] = useState(currentView);
+  const [routeView, setView] = useState(currentView);
+  const view = enabled(modules, routeView) ? routeView : "Modules";
   const [query, setQuery] = useState("");
   function go(v: View) {
     location.hash = v.toLowerCase();
@@ -164,10 +168,11 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     return () => window.removeEventListener("hashchange", route);
   }, []);
   useEffect(() => {
-    document.title = "Aspira · " + view;
+    document.title =
+      "Aspira · " + (routeView === view ? view : "Disabled · " + routeView);
     document.querySelector("h1")?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [view]);
+  }, [view, routeView]);
   const [theme, setTheme] = useState(read("theme") || "System");
   const [modal, setModal] = useState(""),
     [edit, setEdit] = useState<Task>(),
@@ -212,7 +217,8 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     notice: string,
     nextSettings: Settings = settings,
     restored?: Plan,
-    preferenceOnly: false | "assistant" | "listings" | "alerts" = false,
+    preferenceOnly:
+      false | "assistant" | "listings" | "alerts" | "modules" = false,
   ) {
     if (pendingWrite.current) return false;
     pendingWrite.current = true;
@@ -226,11 +232,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             previousSettings: plan.previous
               ? {
                   ...(plan.previousSettings ?? base),
-                  ...(preferenceOnly === "alerts"
-                    ? { alerts: nextSettings.alerts }
-                    : preferenceOnly === "assistant"
-                      ? { assistant: nextSettings.assistant }
-                      : { listings: nextSettings.listings }),
+                  [preferenceOnly]: nextSettings[preferenceOnly],
                 }
               : undefined,
           }
@@ -476,7 +478,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
           </svg>
           <strong>Aspira</strong>
         </div>
-        <Navigation view={view} go={go} />
+        <Navigation modules={modules} view={view} go={go} />
         <footer>
           <button
             title="Backup"
@@ -619,16 +621,18 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             </div>
           )}
           <div hidden={view !== "Study"}>
-            <Study
-              plan={plan}
-              clock={localClock}
-              commit={commit}
-              saving={saving}
-              show={(d) => {
-                date(d);
-                go("Calendar");
-              }}
-            />
+            {modules.Study && (
+              <Study
+                plan={plan}
+                clock={localClock}
+                commit={commit}
+                saving={saving}
+                show={(d) => {
+                  date(d);
+                  go("Calendar");
+                }}
+              />
+            )}
           </div>
           {view === "Calendar" && (
             <ExportCalendar day={day} tasks={tasks} space={space} />
@@ -657,18 +661,24 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             />
           )}
           <div hidden={view !== "Assistant"}>
-            <Conversation
-              key={chatVersion}
-              day={day}
-              plan={plan}
-              clock={localClock}
-              go={go}
-              saving={saving}
-              save={savePreferences}
-              commit={commit}
-              review={() => setModal("review")}
-              conflict={!!a}
-            />
+            {modules.Assistant && (modules.Study || modules.Discover) ? (
+              <Conversation
+                key={chatVersion + JSON.stringify(modules)}
+                day={day}
+                plan={plan}
+                clock={localClock}
+                go={go}
+                saving={saving}
+                save={savePreferences}
+                commit={commit}
+                review={() => setModal("review")}
+                conflict={!!a}
+              />
+            ) : (
+              <p>
+                Enable Study or Discover in More → Modules to use the assistant.
+              </p>
+            )}
           </div>
           {view === "Memory" && (
             <Memory
@@ -726,7 +736,43 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               saving={saving}
             />
           )}
-          <Panel view={view} go={go} backup={() => setModal("backup")} />
+          {view === "Modules" && (
+            <>
+              {routeView !== "Modules" && (
+                <p role="status">
+                  {routeView} is off. Enable it here to reopen it.
+                </p>
+              )}
+              <ModulePanel
+                key={plan.rev}
+                modules={modules}
+                tasks={tasks}
+                saving={saving}
+                toggle={(next) =>
+                  commit(
+                    plan.tasks,
+                    "Modules updated",
+                    { ...settings, modules: next },
+                    undefined,
+                    "modules",
+                  )
+                }
+                apply={(items) =>
+                  commit(
+                    [...plan.tasks, ...items],
+                    "Imported " + items.length + " tasks",
+                  )
+                }
+              />
+            </>
+          )}
+          {view === "Rewards" && <Rewards tasks={tasks} />}
+          <Panel
+            modules={modules}
+            view={view}
+            go={go}
+            backup={() => setModal("backup")}
+          />
           {view === "Analytics" && (
             <section className="card">
               <h2>Daily progress</h2>
@@ -1001,9 +1047,9 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               <p>
                 Stored in this browser only. Clearing site data can erase all
                 workspaces. JSON includes event listings, organizer links,
-                preferences, reminders, undo history and any PDF names,
-                fingerprints and page references. Original PDFs stay separate.
-                Keep it private.
+                module settings, preferences, reminders, undo history and any
+                PDF names, fingerprints and page references. Original PDFs stay
+                separate. Keep it private.
               </p>
               <button
                 className="primary"
@@ -1061,7 +1107,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                             backup.plan.tasks.length +
                             " tasks and " +
                             (backup.plan.settings?.goals.length ?? 0) +
-                            " goals? This also replaces event listings, capacity settings and assistant preferences.",
+                            " goals? This also replaces event listings, capacity, modules, alerts and assistant preferences.",
                         )
                       ) {
                         if (
@@ -1164,7 +1210,9 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                   defaultValue={edit?.remind}
                 />
               </label>
-              {edit?.source && <SourceLink source={edit.source} />}
+              {modules.Study && edit?.source && (
+                <SourceLink source={edit.source} />
+              )}
               <Links
                 settings={settings}
                 tasks={tasks}

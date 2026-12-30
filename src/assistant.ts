@@ -160,6 +160,9 @@ export function respond(
   now: Clock,
   newId: string,
 ): Answer {
+  const modules = plan.settings?.modules;
+  if (modules && (!modules.Assistant || !modules[mode]))
+    return { text: "This module is off. Open More → Modules." };
   const q = raw
     .trim()
     .replace(/\s+/g, " ")
@@ -206,6 +209,11 @@ export function respond(
     /^(?:I prefer|Remember I prefer) (\d{1,3})[ -]minute sessions$/i.exec(q);
   const interest =
     /^(?:I prefer|Remember I prefer) events about (.{1,60})$/i.exec(q);
+  if (
+    modules &&
+    ((minutes && !modules.Study) || (interest && !modules.Discover))
+  )
+    return { text: "Enable the matching module first." };
   if (minutes || interest) {
     if (saved.paused || saved.policy === "Manual")
       return {

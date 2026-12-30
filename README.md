@@ -1,4 +1,4 @@
-# Aspira v0.8 • Local planner
+# Aspira v0.9 • Local planner
 
 Open Aspira.html in Chrome or Edge for standalone use. No server, account or API key needed. Keep the file at the same path in the same browser profile. Opening another copy, clearing site data or using a private window can separate or erase local data. Use Backup to download your tasks regularly. Backup files are readable JSON and can include the previous task list, even after clearing tasks.
 
@@ -8,6 +8,22 @@ Open Aspira.html in Chrome or Edge for standalone use. No server, account or API
 2. Switch to My workspace using the top selector. Choose Add task. Enter a name, date and a same-day time range. Fixed time prevents automatic moves. Click a task name to edit or delete it.
 3. Open More → Tasks to search and filter by status and Calendar to browse days. Check a box to finish a task. One undo is available per workspace until the next edit.
 4. Open Backup (under More on phones) to export or restore in the matching workspace. Restore replaces the current tasks after confirmation. Export first.
+
+## Phase 9 modules and local file exchange
+
+Open **More → Modules** to switch Study, Discover, Assistant or Rewards on or off per workspace. Disabling Discover hides its Inbox items and assistant mode while preserving explicit watches. Turning off Study hides its PDF tools. Calendar and Tasks still show saved blocks. Changing modules can close unsaved drafts or chat. Rewards is off by default and calculates completion milestones from current tasks.
+
+Under **File permissions**, choose a read format and select a local file up to 1 MiB and 1,000 tasks. Review conflicts, ignored fields and skipped entries. Overlaps start unchecked. Grant permission to add the selected tasks, then import. Changes to the selection clear that approval. The batch uses one undo step. Compare the preview before applying. A matching title, date and time counts as a duplicate. Changed calendar entries with the same UID as a previously imported block are skipped for manual review.
+
+Supported v1 formats use device-local same-day times and titles up to 100 characters.
+
+- CSV with comma separators or a single XLSX worksheet using text cells in columns A–Z. Use headers **title,date,start,end,kind**. Example row **Practice,2027-04-12,09:00,10:00,Study**. Kind is optional and accepts Study, Project, Personal or Event. Convert spreadsheet dates and times to text first. Formula sheets are unsupported.
+- Markdown checklists such as **- [ ] 2027-04-12 09:00-10:00 Practice**. Use [x] for completed tasks. Chat JSON requires a messages array with a plain text field on each message containing these checklist lines. Other conversation text is skipped.
+- ICS single events with SUMMARY, DTSTART and DTEND in UTC or floating time at whole minutes. Recurring events, all-day dates, named time zones, alarms and cancellations are unsupported.
+
+**Revoke import** discards the preview. **Allow selected calendar export** independently permits one local ICS download containing selected titles and times with fresh identifiers. Leaving Modules or changing the saved workspace revision clears these grants. Previously downloaded files cannot be recalled. These controls apply to the Modules panel. Existing Backup and Calendar downloads remain separate. No files are uploaded. Cloud sync, cross-user permissions, connected accounts and Atlas imports are unavailable.
+
+Version 9 backups include module settings and exclude temporary file permissions. With Chrome and playwright-core available, run node modules-check.cjs after building to check offline imports, revocation and workspace isolation.
 
 ## Phase 8 alerts
 
@@ -84,7 +100,7 @@ Before upgrading, export important workspaces when possible. Close old tabs and 
 
 Use **+ New workspace** in the selector for a separate plan. Workspaces share the browser profile and theme. They do not protect against another person using that profile. Use separate browser profiles for privacy. Export each workspace separately. Keep the JSON private because it can include deleted tasks in undo history.
 
-Restore accepts v0.1/v0.2 task exports and version 3 through 8 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
+Restore accepts v0.1/v0.2 task exports and version 3 through 9 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
 
 ## Phase 2 navigation
 
@@ -102,7 +118,7 @@ npm.cmd test
 npm.cmd run dev
 ~~~
 
-Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 8 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
+Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 9 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
 
 ## Learn the project
 
@@ -113,7 +129,7 @@ Open the local address printed by Vite. The dev server has its own browser stora
 - src/planning.tsx contains goal, capacity, prerequisite and missed-task controls.
 - src/main.tsx renders the interface, manages separate workspaces and records the previous task list on each change. Only one previous version is retained.
 - src/storage.ts validates records and controls IndexedDB transactions. src/workspaces.tsx handles selection and recovery.
-- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.7 standalone HTML path as an optional argument for an upgrade test.
+- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.8 standalone HTML path as an optional argument for an upgrade test.
 - src/style.css contains layout and themes. src/tram.png is the generated Kolkata illustration.
 - test.mjs checks pure planner rules. bundle.mjs embeds the compiled assets into one file.
 - verify.py is an optional browser smoke test. With Python Playwright and its Chromium installed, run it after building in a disposable checkout. Screenshots are written for inspection.

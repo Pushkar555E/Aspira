@@ -1,3 +1,4 @@
+import { initialModules } from "./modules";
 import { useState, useRef, useEffect } from "react";
 import { Bot, Send, Brain, Bell } from "lucide-react";
 import {
@@ -39,7 +40,8 @@ export function Conversation({
   save,
   commit,
 }: Props) {
-  const [mode, setMode] = useState<Mode>("Study");
+  const modules = plan.settings?.modules ?? initialModules;
+  const [mode, setMode] = useState<Mode>(modules.Study ? "Study" : "Discover");
   const [draft, setDraft] = useState("");
   const [history, setHistory] = useState<Turn[]>([]);
   const [pending, setPending] = useState<Pending>();
@@ -132,18 +134,20 @@ export function Conversation({
         workspace switch.
       </small>
       <div className="chat-controls">
-        {(["Study", "Discover"] as Mode[]).map((m) => (
-          <button
-            key={m}
-            aria-label={m + " mode"}
-            disabled={!!pending || saving}
-            aria-pressed={mode === m}
-            className={mode === m ? "selected" : ""}
-            onClick={() => setMode(m)}
-          >
-            {m}
-          </button>
-        ))}
+        {(["Study", "Discover"] as Mode[])
+          .filter((m) => modules[m])
+          .map((m) => (
+            <button
+              key={m}
+              aria-label={m + " mode"}
+              disabled={!!pending || saving}
+              aria-pressed={mode === m}
+              className={mode === m ? "selected" : ""}
+              onClick={() => setMode(m)}
+            >
+              {m}
+            </button>
+          ))}
         {mode === "Study" && conflict && (
           <button disabled={!!pending} className="selected" onClick={review}>
             Review conflict
