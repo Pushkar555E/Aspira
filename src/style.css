@@ -1531,3 +1531,20 @@ header button[aria-label="Inbox"] {
 .module-panel .fixed {
   margin: 14px 0;
 }
+
+.storage-review {
+  margin: 18px 0;
+  max-width: none;
+}
+.storage-review button {
+  margin-block: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

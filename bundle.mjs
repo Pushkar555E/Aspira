@@ -1,16 +1,28 @@
-import { readFileSync as read, writeFileSync as write } from "node:fs";
+import { build } from "vite";
+import {
+  readdirSync,
+  readFileSync as read,
+  writeFileSync as write,
+} from "node:fs";
 const shell = read("dist/index.html", "utf8");
-let html = shell
+const standalone = await build({ mode: "standalone", build: { write: false } });
+const asset = (name) => {
+  const found = standalone.output.find(
+    (a) => a.fileName === name.replace(/^\.\//, ""),
+  );
+  return found.type === "chunk" ? found.code : found.source;
+};
+let html = asset("index.html")
   .replace(
     /<script [^>]*src="([^"]+)"[^>]*><\/script>/,
     (_, p) =>
       '<script type="module">' +
-      read("dist/" + p, "utf8").replaceAll("</script", "<\\/script") +
+      asset(p).replaceAll("</script", "<\\/script") +
       "</script>",
   )
   .replace(
     /<link [^>]*href="([^"]+\.css)"[^>]*>/,
-    (_, p) => "<style>" + read("dist/" + p, "utf8") + "</style>",
+    (_, p) => "<style>" + asset(p) + "</style>",
   );
 write(
   "dist/Aspira.html",
@@ -25,10 +37,7 @@ import { createHash } from "node:crypto";
 const version = createHash("sha256").update(shell).digest("hex").slice(0, 16);
 const paths = [
   "./",
-  ...Array.from(
-    shell.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g),
-    (m) => m[1],
-  ),
+  ...readdirSync("dist/assets").map((name) => "./assets/" + name),
 ];
 write(
   "dist/sw.js",
@@ -42,6 +51,10 @@ self.addEventListener("activate", event=>{
   event.waitUntil(caches.keys().then(keys=>Promise.all(keys
     .filter(key=>key.startsWith("aspira-shell-") && key!==cacheName)
     .map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+});
+self.addEventListener("message",event=>{
+ if(event.data!=="check-shell" || !event.ports[0])return;
+ event.waitUntil(caches.open(cacheName).then(cache=>cache.keys()).then(keys=>event.ports[0].postMessage(files.every(file=>keys.some(k=>k.url===file)))).catch(()=>event.ports[0].postMessage(false)));
 });
 self.addEventListener("fetch", event=>{
   const req=event.request;

@@ -11,7 +11,7 @@ import {
   type Source,
 } from "./semester";
 import { base, type Plan, type Settings, type Task, type Clock } from "./plan";
-import { extract, matchSource } from "./pdf";
+
 import { calendar } from "./calendar";
 
 type Row = Topic & { selected: boolean; key: string };
@@ -72,7 +72,9 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
     setError("");
     setNotice("Reading on this device…");
     try {
-      const { topics, blank, truncated } = await extract(file);
+      const { topics, blank, truncated } = await (
+        await import("./pdf")
+      ).extract(file);
       if (!topics.length) {
         setNotice(
           "No readable text found. This may be a scan. Enter topics manually below.",
@@ -493,7 +495,7 @@ export function SourceLink({ source }: { source: Source }) {
             setError("");
             setUrl("");
             try {
-              setUrl(await matchSource(file, source));
+              setUrl(await (await import("./pdf")).matchSource(file, source));
             } catch (e) {
               setError((e as Error).message);
             }

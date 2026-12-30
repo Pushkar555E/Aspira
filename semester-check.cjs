@@ -79,8 +79,12 @@ function fixture(blank = false) {
         r.method() === "GET" &&
         asset.origin === new URL(url).origin &&
         !asset.search &&
-        (asset.pathname === "/" || /^\/assets\/index-[\w-]+\.(js|css)$/.test(asset.pathname))
-      ) requests.delete(r);
+        (asset.pathname === "/" ||
+          /^\/assets\/(index|pdf|tram)-[\w-]+\.(js|css|png)$/.test(
+            asset.pathname,
+          ))
+      )
+        requests.delete(r);
     });
     await field("Workspace").selectOption("personal");
     await p.getByText("No tasks here yet.").waitFor();
@@ -134,7 +138,7 @@ function fixture(blank = false) {
     );
     await click("Study");
     await field("Search tasks").fill("Queues");
-    assert.equal(await btn("Edit Queues").count(),2);
+    assert.equal(await btn("Edit Queues").count(), 2);
     await btn("Edit Queues").first().click();
     await p.getByText(/Source · syllabus.pdf · p. 2/).waitFor();
     await p.locator("dialog input[type=file]").setInputFiles(fixture(true));
@@ -148,24 +152,28 @@ function fixture(blank = false) {
       archive.plan.tasks.find((t) => t.title === "Queues").source.page,
       2,
     );
-    const parts = archive.plan.tasks.filter(t=>t.title==="Queues");
-    assert.deepEqual(parts.map(t=>t.end-t.start),[15,30]);
-    assert(parts.every(t=>t.source.page===2));
+    const parts = archive.plan.tasks.filter((t) => t.title === "Queues");
+    assert.deepEqual(
+      parts.map((t) => t.end - t.start),
+      [15, 30],
+    );
+    assert(parts.every((t) => t.source.page === 2));
     assert.equal(archive.plan.settings.goals.length, 1);
     await click("Close");
     await click("Undo last change");
     await p.getByText("No matching tasks.").waitFor();
     await click("Backup");
     p.once("dialog", (d) => d.accept());
-    await p
-      .locator("dialog input[type=file]")
-      .setInputFiles({
-        name: "backup.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(archive)),
-      });
+    await p.locator("dialog input[type=file]").setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(archive)),
+    });
     await btn("Edit Queues").nth(1).waitFor();
-    assert.deepEqual(Array.from(requests, (r) => r.url()), []);
+    assert.deepEqual(
+      Array.from(requests, (r) => r.url()),
+      [],
+    );
     console.log(
       "Offline PDF review, image-only fallback, page references, ICS, undo and restore passed",
     );

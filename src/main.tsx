@@ -209,6 +209,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     save(space + "Day", d);
   }
   function close() {
+    document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
     setModal("");
     setError("");
   }
@@ -499,6 +500,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
           <button
             className="collapse"
             aria-label="Toggle sidebar"
+            aria-expanded={!collapsed}
             onClick={() => setCollapsed(!collapsed)}
           >
             <PanelLeft />
@@ -557,7 +559,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
         <article>
           {!modal && error && <p role="alert">{error}</p>}
           <section className="hero">
-            <img src={tram} alt="" />
+            <img src={tram} alt="" decoding="async" />
             <div>
               <small className="eyebrow">
                 {(!agenda && view !== "Assistant") || all
@@ -978,7 +980,10 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
       {modal && (
         <dialog
           ref={(el) => {
-            if (el && !el.open) el.showModal();
+            if (el && !el.open) {
+              el.showModal();
+              el.querySelector<HTMLInputElement>("input[name=title]")?.focus();
+            }
           }}
           onCancel={(e) => (saving ? e.preventDefault() : close())}
           aria-labelledby="title"
@@ -1154,7 +1159,6 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               <label>
                 Task name
                 <input
-                  autoFocus
                   required
                   name="title"
                   maxLength={100}

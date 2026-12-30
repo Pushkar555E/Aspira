@@ -1,3 +1,4 @@
+import { StorageReview } from "./StorageReview";
 import { enabled, type Modules } from "./modules";
 import {
   House,
@@ -130,17 +131,20 @@ export function Panel({
     );
   if (view === "Settings")
     return (
-      <section className="card">
-        <h2>Appearance and data</h2>
-        <p>
-          Choose light, dark or system in the top bar. Tasks stay in this
-          browser profile. Clearing site data can erase them.
-        </p>
-        <button onClick={() => go("Memory")}>Assistant preferences</button>
-        <button className="primary" onClick={backup}>
-          Manage backup
-        </button>
-      </section>
+      <>
+        <section className="card">
+          <h2>Appearance and data</h2>
+          <p>
+            Choose light, dark or system in the top bar. Tasks stay in this
+            browser profile. Clearing site data can erase them.
+          </p>
+          <button onClick={() => go("Memory")}>Assistant preferences</button>
+          <button className="primary" onClick={backup}>
+            Manage backup
+          </button>
+        </section>
+        <StorageReview backup={backup} />
+      </>
     );
   if (!(view in upcoming)) return null;
   return (

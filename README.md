@@ -1,4 +1,4 @@
-# Aspira v0.9 • Local planner
+# Aspira v0.10 • Local planner
 
 Open Aspira.html in Chrome or Edge for standalone use. No server, account or API key needed. Keep the file at the same path in the same browser profile. Opening another copy, clearing site data or using a private window can separate or erase local data. Use Backup to download your tasks regularly. Backup files are readable JSON and can include the previous task list, even after clearing tasks.
 
@@ -8,6 +8,12 @@ Open Aspira.html in Chrome or Edge for standalone use. No server, account or API
 2. Switch to My workspace using the top selector. Choose Add task. Enter a name, date and a same-day time range. Fixed time prevents automatic moves. Click a task name to edit or delete it.
 3. Open More → Tasks to search and filter by status and Calendar to browse days. Check a box to finish a task. One undo is available per workspace until the next edit.
 4. Open Backup (under More on phones) to export or restore in the matching workspace. Restore replaces the current tasks after confirmation. Export first.
+
+## Phase 10 release review
+
+Open **More → Settings → Storage and recovery** to check cached app files and estimated browser space. If the browser reports at least 80% usage, save private backups before importing more. The hosted app downloads the artwork and PDF reader separately for offline availability. The standalone HTML still works on its own. Keep using the same browser profile and URL or file path. No database or backup format change is required.
+
+See the [release review](docs/RELEASE-REVIEW.md) for accessibility, security, performance, quota measurements, recovery checks and remaining manual tests.
 
 ## Phase 9 modules and local file exchange
 
@@ -118,7 +124,7 @@ npm.cmd test
 npm.cmd run dev
 ~~~
 
-Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 9 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
+Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 10 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
 
 ## Learn the project
 
@@ -129,7 +135,7 @@ Open the local address printed by Vite. The dev server has its own browser stora
 - src/planning.tsx contains goal, capacity, prerequisite and missed-task controls.
 - src/main.tsx renders the interface, manages separate workspaces and records the previous task list on each change. Only one previous version is retained.
 - src/storage.ts validates records and controls IndexedDB transactions. src/workspaces.tsx handles selection and recovery.
-- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.8 standalone HTML path as an optional argument for an upgrade test.
+- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.9 standalone HTML path as an optional argument for an upgrade test.
 - src/style.css contains layout and themes. src/tram.png is the generated Kolkata illustration.
 - test.mjs checks pure planner rules. bundle.mjs embeds the compiled assets into one file.
 - verify.py is an optional browser smoke test. With Python Playwright and its Chromium installed, run it after building in a disposable checkout. Screenshots are written for inspection.
