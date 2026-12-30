@@ -99,22 +99,15 @@ const upcoming = {
     "Module preferences are planned. Explore the available tools in More.",
   Automations:
     "No background jobs are running. Schedule changes require your review.",
-  Memory:
-    "Assistant memory is unavailable. No preferences are inferred from your tasks.",
-  Inbox: "No notifications. Background alerts are unavailable in this version.",
 };
 export function Panel({
   view,
   go,
-  review,
   add,
   backup,
-  conflict,
 }: Props & {
-  review: () => void;
   add: () => void;
   backup: () => void;
-  conflict: boolean;
 }) {
   if (view === "More")
     return (
@@ -137,25 +130,6 @@ export function Panel({
         </button>
       </section>
     );
-  if (view === "Assistant")
-    return (
-      <section className="card">
-        <h2>On-device planner</h2>
-        <p>
-          Rules only · No AI chat.{" "}
-          {conflict
-            ? "Two tasks overlap on the selected day."
-            : "No open tasks overlap on the selected day."}
-        </p>
-        {conflict && (
-          <button className="primary" onClick={review}>
-            Review conflict
-          </button>
-        )}
-        <button onClick={() => go("Calendar")}>View calendar</button>
-        <button onClick={() => go("Tasks")}>Find a task</button>
-      </section>
-    );
   if (view === "Settings")
     return (
       <section className="card">
@@ -164,6 +138,7 @@ export function Panel({
           Choose light, dark or system in the top bar. Tasks stay in this
           browser profile. Clearing site data can erase them.
         </p>
+        <button onClick={() => go("Memory")}>Assistant preferences</button>
         <button className="primary" onClick={backup}>
           Manage backup
         </button>

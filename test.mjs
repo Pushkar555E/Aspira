@@ -31,7 +31,7 @@ assert.deepEqual(parse({ space: "personal", plan: { tasks } }).plan, {
   rev: 0,
   tasks,
 });
-assert.throws(() => parse({ ...current, version: 6 }));
+assert.throws(() => parse({ ...current, version: 7 }));
 assert.throws(() => parse({ ...current, space: "unknown" }));
 assert.throws(() =>
   parse({ ...current, plan: { ...original, previous: [{}] } }),
@@ -213,4 +213,134 @@ console.log("Semester scheduling, revision, shortfall and ICS checks passed");
 assert.equal(
   schedule(emptyTerm, { ...semester, daily: 90 }, startClock).shortfall,
   150,
+);
+
+import {
+  respond,
+  defaults as assistantDefaults,
+  reminderAt,
+} from "./src/assistant.ts";
+const assistantDay = "2027-01-08",
+  assistantClock = { day: assistantDay, minute: 420 };
+const samplePlan = { rev: 2, tasks };
+const prompt = (text, p = samplePlan, mode = "Study") =>
+  respond(text, mode, p, assistantDay, assistantClock, "new");
+assert.equal(prompt("Show my day").items.length, 6);
+assert.equal(prompt("What's next?").items.length, 1);
+assert.equal(prompt("Find Queues").items.length, 1);
+assert.equal(prompt("Check conflicts").items.length, 1);
+assert.equal(
+  prompt("Move Queues to 8 PM").next.find((t) => t.id === a.id).start,
+  1200,
+);
+assert(!prompt("Move Queues to 6:30 PM").next);
+assert(!prompt("Move Kolkata Cloud Meetup to 9 PM").next);
+assert(!prompt("Move Queues to 29:00").next);
+assert(!prompt("Move Queues to 2027-02-30 at 08:00").next);
+assert(!prompt("Add Study tomorrow at 9 AM for 0 minutes").next);
+assert.equal(
+  prompt("Add Reading tomorrow at 9 AM for 45 minutes").next.at(-1).end,
+  585,
+);
+assert(prompt("Complete Queues").next.find((t) => t.id === a.id).done);
+assert(!prompt("Reopen Plan the day").next[0].done);
+assert(
+  !prompt("Complete Queues", {
+    ...samplePlan,
+    tasks: [a, { ...a, id: "second" }],
+  }).next,
+);
+assert(
+  !prompt("Complete Queues", {
+    ...samplePlan,
+    tasks: [{ ...a, after: b.id }, b],
+  }).next,
+);
+const reminder = prompt("Remind me about Queues 15 minutes before").next.find(
+  (t) => t.id === a.id,
+);
+assert.equal(reminderAt(reminder).getHours(), 17);
+assert.equal(reminderAt(reminder).getMinutes(), 45);
+assert.equal(reminderAt({ ...reminder, done: true }), undefined);
+assert.equal(
+  prompt("Remove reminder for Queues", { rev: 1, tasks: [reminder] }).next[0]
+    .remind,
+  undefined,
+);
+assert(!prompt("Register me for the meetup").next);
+assert(!prompt("Complete Queues", samplePlan, "Discover").next);
+assert.equal(prompt("Show events", samplePlan, "Discover").items.length, 1);
+const pref = prompt("I prefer events about robotics");
+assert(!pref.auto && pref.preference.interest === "robotics");
+const withPrefs = {
+  ...samplePlan,
+  settings: { ...base, assistant: pref.preference },
+};
+assert.equal(prompt("Show events", withPrefs, "Discover").items.length, 0);
+assert.equal(prompt("Show events", samplePlan, "Discover").items.length, 1);
+const assistantSettings = (patch) => ({
+  ...withPrefs,
+  settings: { ...base, assistant: { ...assistantDefaults, ...patch } },
+});
+assert(
+  prompt(
+    "I prefer 25 minute sessions",
+    assistantSettings({ policy: "Automatic" }),
+  ).auto,
+);
+assert(
+  !prompt("I prefer 25 minute sessions", assistantSettings({ paused: true }))
+    .preference,
+);
+assert(
+  !prompt(
+    "I prefer 25 minute sessions",
+    assistantSettings({ policy: "Manual" }),
+  ).preference,
+);
+assert(!validPlan(assistantSettings({ minutes: 999 })));
+assert(!validPlan({ ...samplePlan, tasks: [{ ...a, remind: -1 }] }));
+assert.deepEqual(parse({ ...current, version: 5 }).plan, original);
+assert.deepEqual(parse(archive(defaults[1], withPrefs)).plan, withPrefs);
+const briefPlan = {
+  rev: 1,
+  tasks: [
+    tasks[0],
+    { ...a, start: 540, end: 570 },
+    { ...a, id: "later", start: 600, end: 645 },
+  ],
+};
+const brief = prompt("I have 30 minutes today", briefPlan);
+assert.deepEqual(brief.next.slice(0, 2), briefPlan.tasks.slice(0, 2));
+assert.equal(brief.next[2].date, "2027-01-09");
+assert.equal(brief.next[2].end - brief.next[2].start, 45);
+assert(
+  !prompt("I have 30 minutes today", {
+    ...briefPlan,
+    tasks: [...briefPlan.tasks, b],
+  }).next,
+);
+assert(
+  !prompt("I have 30 minutes today", {
+    ...briefPlan,
+    tasks: briefPlan.tasks.map((t) => ({ ...t, due: assistantDay })),
+  }).next,
+);
+console.log(
+  "Offline commands, memory, reminders, shorter day and negative cases passed",
+);
+
+assert.deepEqual(parse({ ...current, version: 5 }).plan, original);
+assert(
+  prompt("Please mark Queues as done").next.find((t) => t.id === a.id).done,
+);
+assert.equal(prompt("What do I have today?").items.length, 6);
+assert.equal(
+  prompt("I only have 30 mins today", briefPlan).next[2].date,
+  "2027-01-09",
+);
+assert.equal(
+  prompt("I prefer 30 minute sessions", assistantSettings({ paused: true }))
+    .auto,
+  undefined,
 );

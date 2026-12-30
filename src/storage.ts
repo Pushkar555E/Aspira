@@ -1,3 +1,4 @@
+import { validPreferences } from "./preferences.ts";
 import { acyclic, base, type Settings, type Plan, type Task } from "./plan.ts";
 
 export const categories = ["Study", "Project", "Personal", "Event"];
@@ -31,6 +32,8 @@ function validTasks(rows: unknown): rows is Task[] {
         t.start >= 0 &&
         t.start < t.end &&
         t.end < 1440 &&
+        (t.remind === undefined ||
+          (Number.isInteger(t.remind) && t.remind >= 0 && t.remind <= 1440)) &&
         (t.source === undefined ||
           (t.source &&
             typeof t.source.name === "string" &&
@@ -49,6 +52,7 @@ function validSchedule(tasks: Task[], s: Settings = base) {
     typeof v === "string" && !!v.trim() && v.length <= 100;
   if (
     !s ||
+    (s.assistant !== undefined && !validPreferences(s.assistant)) ||
     ![s.limit, s.start, s.end].every(Number.isInteger) ||
     s.limit < 1 ||
     s.limit > 1440 ||
@@ -109,7 +113,7 @@ function validProfile(p: Profile) {
   );
 }
 export function archive(profile: Profile, plan: Plan) {
-  return { version: 5, space: profile.id, name: profile.name, plan };
+  return { version: 6, space: profile.id, name: profile.name, plan };
 }
 export function parseBackup(text: string) {
   const data = JSON.parse(text);
@@ -123,7 +127,8 @@ export function parseBackup(text: string) {
     (!legacy &&
       data.version !== 3 &&
       data.version !== 4 &&
-      data.version !== 5) ||
+      data.version !== 5 &&
+      data.version !== 6) ||
     !validProfile(profile) ||
     !validPlan(plan)
   )
@@ -136,7 +141,7 @@ export function openDatabase(): Promise<IDBDatabase> {
     // File URLs can share an IndexedDB origin. Scope each standalone copy to its path.
     const name =
       "aspira" + (location.protocol === "file:" ? ":" + location.pathname : "");
-    const request = indexedDB.open(name, 3);
+    const request = indexedDB.open(name, 4);
     request.onupgradeneeded = () => {
       for (const store of ["profiles", "plans", "recovery"])
         if (!request.result.objectStoreNames.contains(store))

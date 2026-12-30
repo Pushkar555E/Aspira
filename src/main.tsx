@@ -52,6 +52,12 @@ import {
   type Settings,
 } from "./plan";
 import { Study, SourceLink, ExportCalendar } from "./study";
+import { Conversation, Memory, Inbox } from "./conversation";
+import {
+  defaults as assistantDefaults,
+  reminderAt,
+  type Preferences,
+} from "./assistant";
 import tram from "./tram.png";
 import "./style.css";
 
@@ -110,6 +116,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     demo = space === "demo";
   const [plan, setPlan] = useState(initial);
   const settings = plan.settings ?? base;
+  const [chatVersion, setChatVersion] = useState(0);
   const [goal, setGoal] = useState<Goal>();
   const [link, setLink] = useState<string>();
   const [preview, setPreview] = useState<ReturnType<typeof catchUp>>();
@@ -118,6 +125,13 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     const timer = setInterval(() => setNow(localClock()), 30000);
     return () => clearInterval(timer);
   }, []);
+  const preferences = settings.assistant ?? assistantDefaults;
+  const currentTime = new Date(now.day + "T00:00:00");
+  currentTime.setMinutes(now.minute);
+  const dueCount = plan.tasks.filter((t) => {
+    const at = reminderAt(t);
+    return at && at <= currentTime;
+  }).length;
   const storedDay = read(space + "Day");
   const [day, setDay] = useState(
     validDay(storedDay) ? storedDay : demo ? friday : today,
@@ -184,12 +198,25 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     notice: string,
     nextSettings: Settings = settings,
     restored?: Plan,
+    preferenceOnly = false,
   ) {
     if (pendingWrite.current) return false;
     pendingWrite.current = true;
     setSaving(true);
     try {
-      const updated = change(plan, plan.rev, next, nextSettings);
+      const updated: Plan = preferenceOnly
+        ? {
+            ...plan,
+            rev: plan.rev + 1,
+            settings: nextSettings,
+            previousSettings: plan.previous
+              ? {
+                  ...(plan.previousSettings ?? base),
+                  assistant: nextSettings.assistant,
+                }
+              : undefined,
+          }
+        : change(plan, plan.rev, next, nextSettings);
       if (
         restored?.previous &&
         plan.rev === 0 &&
@@ -200,6 +227,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
         updated.previousSettings = restored.previousSettings ?? base;
       }
       await writePlan(db, space, plan, updated);
+      if (restored) setChatVersion((v) => v + 1);
       setPlan(updated);
       close();
       setMessage(notice);
@@ -247,6 +275,21 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
       bus.close();
     };
   }, [db, space, modal]);
+  async function savePreferences(value: Preferences) {
+    const assistant =
+      JSON.stringify(value) === JSON.stringify(assistantDefaults)
+        ? undefined
+        : value;
+    const success = await commit(
+      plan.tasks,
+      "Preferences saved",
+      { ...settings, assistant },
+      undefined,
+      true,
+    );
+    if (success && view === "Memory") setChatVersion((v) => v + 1);
+    return success;
+  }
   function editGoal(g?: Goal) {
     setGoal(g);
     setModal("goal");
@@ -322,6 +365,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
       get = (k: string) => String(fd.get(k) ?? "").trim();
     const task: Task = {
       source: edit?.source,
+      remind: get("remind") ? Number(get("remind")) : undefined,
       id: edit?.id ?? crypto.randomUUID(),
       title: get("title"),
       date: get("date"),
@@ -465,6 +509,11 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             onClick={() => go("Inbox")}
           >
             <Bell />
+            {dueCount > 0 && (
+              <span className="due-count" role="status">
+                {dueCount}
+              </span>
+            )}
           </button>
           <button
             className="primary add"
@@ -579,11 +628,35 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               }}
             />
           )}
+          <div hidden={view !== "Assistant"}>
+            <Conversation
+              key={chatVersion}
+              day={day}
+              plan={plan}
+              clock={localClock}
+              go={go}
+              saving={saving}
+              save={savePreferences}
+              commit={commit}
+              review={() => setModal("review")}
+              conflict={!!a}
+            />
+          </div>
+          {view === "Memory" && (
+            <Memory
+              key={plan.rev}
+              space={space}
+              saved={preferences}
+              save={savePreferences}
+              saving={saving}
+            />
+          )}
+          {view === "Inbox" && (
+            <Inbox tasks={tasks} open={open} now={currentTime} />
+          )}
           <Panel
             view={view}
             go={go}
-            review={() => setModal("review")}
-            conflict={!!a}
             add={() => open()}
             backup={() => setModal("backup")}
           />
@@ -677,6 +750,8 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                       <strong>{t.title}</strong>
                       <small>
                         {t.kind}
+                        {t.remind !== undefined &&
+                          " · Reminder " + t.remind + " min before"}
                         {t.source && " · PDF p. " + t.source.page}
                         {t.goal &&
                           " · " +
@@ -858,9 +933,9 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               </p>
               <p>
                 Stored in this browser only. Clearing site data can erase all
-                workspaces. JSON includes undo history and any PDF names,
-                fingerprints and page references. Original PDFs stay separate.
-                Keep it private.
+                workspaces. JSON includes preferences, reminders, undo history
+                and any PDF names, fingerprints and page references. Original
+                PDFs stay separate. Keep it private.
               </p>
               <button
                 className="primary"
@@ -918,7 +993,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                             backup.plan.tasks.length +
                             " tasks and " +
                             (backup.plan.settings?.goals.length ?? 0) +
-                            " goals? This also replaces capacity settings.",
+                            " goals? This also replaces capacity settings and assistant preferences.",
                         )
                       ) {
                         if (
@@ -1009,6 +1084,17 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                     <option key={k}>{k}</option>
                   ))}
                 </select>
+              </label>
+              <label>
+                Inbox reminder (minutes before)
+                <input
+                  type="number"
+                  name="remind"
+                  min="0"
+                  max="1440"
+                  placeholder="Off"
+                  defaultValue={edit?.remind}
+                />
               </label>
               {edit?.source && <SourceLink source={edit.source} />}
               <Links

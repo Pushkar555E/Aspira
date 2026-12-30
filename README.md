@@ -1,4 +1,4 @@
-# Aspira v0.5 • Local planner
+# Aspira v0.6 • Local planner
 
 Open Aspira.html in Chrome or Edge for standalone use. No server, account or API key needed. Keep the file at the same path in the same browser profile. Opening another copy, clearing site data or using a private window can separate or erase local data. Use Backup to download your tasks regularly. Backup files are readable JSON and can include the previous task list, even after clearing tasks.
 
@@ -8,6 +8,27 @@ Open Aspira.html in Chrome or Edge for standalone use. No server, account or API
 2. Switch to My workspace using the top selector. Choose Add task. Enter a name, date and a same-day time range. Fixed time prevents automatic moves. Click a task name to edit or delete it.
 3. Open More → Tasks to search and filter by status and Calendar to browse days. Check a box to finish a task. One undo is available per workspace until the next edit.
 4. Open Backup (under More on phones) to export or restore in the matching workspace. Restore replaces the current tasks after confirmation. Export first.
+
+## Phase 6 assistant and memory
+
+Open **Assistant** and choose Study or Discover. Type **Help** to see examples. English commands use local rules, with no AI service, account, model key or internet connection. Chat keeps the last ten exchanges in the tab. Reload, clear chat, switch workspaces or save the Memory form to discard the conversation. JSON backups omit chat history.
+
+| Try this command | What happens |
+|---|---|
+| Show my day | Lists the selected calendar date. Today uses your device date. |
+| What's next? | Finds the next open task with satisfied prerequisites. |
+| Add Reading tomorrow at 9 AM for 45 minutes | Previews a new study block. |
+| Move Reading to 8 PM | Checks the original date, duration, conflicts, travel, capacity, prerequisites and deadline. |
+| Complete Reading | Previews completion. Reopen Reading reverses the status. |
+| Remind me about Reading 15 minutes before | Shows an in-app reminder. Use Remove reminder for Reading to remove it. |
+| I have 30 minutes today | Keeps whole unfinished blocks that fit. Looks up to seven days ahead for the rest. If no safe arrangement fits, nothing moves. |
+| Show events | Discover searches upcoming events already in this workspace. Live monitoring is planned for Phase 7. |
+
+Check the proposal before applying. Cancel leaves the plan untouched. Undo restores the previous plan. Choose the exact task in Tasks when several titles match. Inbox reminders follow a task when it moves and disappear on completion. The bell count refreshes while the app is open. There is no background or external delivery.
+
+Choose **More → Memory** to change the assistant name, tone, detail, or greeting and summary language. Hindi is available for selected replies. Commands and controls use English. Manual saves only form edits. Review, the default, asks before saving a preference. Automatic is opt-in and limited to explicit session-length or event-keyword requests such as “I prefer 45 minute sessions” and “I prefer events about cloud”. Pausing uses defaults. Clear a field to forget one value, or use Forget all. Preference changes preserve task undo. Previously downloaded backups retain their original contents.
+
+Version 6 backups include saved preferences and reminder offsets. Close previous tabs before opening the upgrade on the same device, browser profile and URL or file path. The existing IndexedDB stores are retained. Avoid clearing site data.
 
 ## Phase 5 semester planning
 
@@ -36,7 +57,7 @@ Before upgrading, export important workspaces when possible. Close old tabs and 
 
 Use **+ New workspace** in the selector for a separate plan. Workspaces share the browser profile and theme. They do not protect against another person using that profile. Use separate browser profiles for privacy. Export each workspace separately. Keep the JSON private because it can include deleted tasks in undo history.
 
-Restore accepts v0.1/v0.2 task exports and version 3, 4 and 5 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
+Restore accepts v0.1/v0.2 task exports and version 3 through 6 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
 
 ## Phase 2 navigation
 
@@ -54,17 +75,18 @@ npm.cmd test
 npm.cmd run dev
 ~~~
 
-Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 5 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
+Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 6 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
 
 ## Learn the project
 
+- src/assistant.ts interprets requests and previews changes. src/conversation.tsx renders chat, Memory and Inbox. src/preferences.ts validates settings. With Chrome and playwright-core available, run node assistant-check.cjs after building.
 - src/study.tsx handles review and preview. src/pdf.ts loads the bundled PDF.js worker. src/semester.ts and src/calendar.ts implement scheduling and calendar export.
 - With Chrome and playwright-core available, run node semester-check.cjs after building to test a two-page PDF, corrections, revision, offline export, undo and restore.
 - src/plan.ts holds the scheduling rules. Two intervals conflict when each starts before the other ends. A task ending at 6 PM can sit directly before a 6 PM event.
 - src/planning.tsx contains goal, capacity, prerequisite and missed-task controls.
 - src/main.tsx renders the interface, manages separate workspaces and records the previous task list on each change. Only one previous version is retained.
 - src/storage.ts validates records and controls IndexedDB transactions. src/workspaces.tsx handles selection and recovery.
-- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2, v0.3 or v0.4 standalone HTML path as an optional argument for an upgrade test.
+- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.5 standalone HTML path as an optional argument for an upgrade test.
 - src/style.css contains layout and themes. src/tram.png is the generated Kolkata illustration.
 - test.mjs checks pure planner rules. bundle.mjs embeds the compiled assets into one file.
 - verify.py is an optional browser smoke test. With Python Playwright and its Chromium installed, run it after building in a disposable checkout. Screenshots are written for inspection.

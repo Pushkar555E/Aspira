@@ -1,3 +1,4 @@
+import type { Preferences } from "./assistant";
 import type { Source } from "./semester";
 export type Task = {
   id: string;
@@ -13,6 +14,7 @@ export type Task = {
   milestone?: string;
   after?: string;
   source?: Source;
+  remind?: number;
 };
 export type Goal = {
   id: string;
@@ -22,6 +24,7 @@ export type Goal = {
 };
 export type Settings = {
   goals: Goal[];
+  assistant?: Preferences;
   limit: number;
   start: number;
   end: number;
