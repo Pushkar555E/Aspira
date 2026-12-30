@@ -89,8 +89,6 @@ export function Navigation({ view, go }: Props) {
 }
 
 const upcoming = {
-  Discover:
-    "Event monitoring is off. Add an event manually and choose Fixed time to protect its slot.",
   Library:
     "Notes, files and PDF search are planned. For now, search your task titles.",
   Rewards:
@@ -103,10 +101,8 @@ const upcoming = {
 export function Panel({
   view,
   go,
-  add,
   backup,
 }: Props & {
-  add: () => void;
   backup: () => void;
 }) {
   if (view === "More")
@@ -149,19 +145,9 @@ export function Panel({
     <section className="card">
       <h2>{view === "Inbox" ? "All quiet" : "Planned feature"}</h2>
       <p>{upcoming[view as keyof typeof upcoming]}</p>
-      {view === "Discover" ? (
-        <button onClick={add}>Add an event</button>
-      ) : (
-        <button
-          onClick={() =>
-            go(view === "Library" || view === "Goals" ? "Tasks" : "Today")
-          }
-        >
-          {view === "Library" || view === "Goals"
-            ? "View tasks"
-            : "View agenda"}
-        </button>
-      )}
+      <button onClick={() => go(view === "Library" ? "Tasks" : "Today")}>
+        {view === "Library" ? "View tasks" : "View agenda"}
+      </button>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { expired, eventBlock, statusLabel, localInstant } from "./discovery.ts";
 import {
   base,
   conflicts,
@@ -255,13 +256,35 @@ export function respond(
         (t.date > now.day || t.end > now.minute) &&
         t.title.toLowerCase().includes(key.toLowerCase()),
     );
-    return list(
+    const instant = localInstant(now.day, now.minute);
+    const tracked = (plan.settings?.listings ?? []).filter(
+      (e) =>
+        !expired(e, instant) &&
+        e.title.toLowerCase().includes(key.toLowerCase()) &&
+        !all.some((t) => t.id === eventBlock(e).id),
+    );
+    const result = list(
       events,
       reply(
-        events.length + " upcoming local events",
-        "आगामी स्थानीय कार्यक्रम " + events.length,
+        events.length + tracked.length + " upcoming local events",
+        "आगामी स्थानीय कार्यक्रम " + (events.length + tracked.length),
       ) + (key ? " · " + key : ""),
     );
+    result.items?.push(
+      ...tracked
+        .slice(0, 30)
+        .map(
+          (e) =>
+            describe(eventBlock(e)) +
+            " · " +
+            e.city +
+            " · " +
+            e.evidence.Fee.value +
+            " · " +
+            statusLabel(e, instant),
+        ),
+    );
+    return result;
   }
   const selected = all.filter((t) => t.date === day);
   const find = /^find (.+)$/i.exec(q);

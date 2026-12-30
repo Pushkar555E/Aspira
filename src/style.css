@@ -1254,3 +1254,218 @@ header button[aria-label="Inbox"] {
     max-height: 42vh;
   }
 }
+
+.discover {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.discover .row,
+.event-actions,
+.event-heading,
+.event-facts,
+.event-filters,
+.change-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.discover article {
+  width: 100%;
+  margin: 0;
+}
+.discover .empty h2 {
+  justify-content: center;
+}
+.event-filters input:not([type="checkbox"]) {
+  flex: 1;
+  min-width: min(100%, 145px);
+}
+.event-filters label {
+  margin: 0;
+}
+.event-filters select {
+  max-width: 100%;
+}
+.event-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 6px 18px;
+}
+.event-fields label {
+  min-width: 0;
+  align-content: start;
+  margin: 8px 0;
+}
+.event-fields input,
+.event-fields select {
+  width: 100%;
+  min-width: 0;
+}
+.event-heading {
+  gap: 16px;
+}
+.event-heading h2 {
+  display: block;
+  margin: 2px 0;
+}
+.event-heading > div:nth-child(2) {
+  flex: 1;
+  min-width: min(150px, 100%);
+}
+.event-heading svg,
+.discover a svg,
+.event-inbox a svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+}
+.date-tile {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  padding: 8px;
+  border-radius: 14px;
+  color: var(--brand);
+  background: var(--pale);
+  line-height: 1.2;
+}
+.date-tile span {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+.date-tile b {
+  font-size: 26px;
+}
+.status-chip {
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+}
+.event-facts {
+  margin: 18px 0 10px;
+  gap: 6px 18px;
+  font-size: 14px;
+}
+.event-facts strong,
+.discover a,
+.event-inbox a {
+  color: var(--brand);
+}
+.discover a,
+.event-inbox a {
+  display: inline-block;
+  padding-block: 8px;
+  font-weight: 600;
+}
+.listing p {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.evidence {
+  border-block: 1px solid var(--line);
+  margin: 14px 0;
+}
+.evidence summary {
+  padding: 13px 0;
+  color: var(--brand);
+  cursor: pointer;
+  font-weight: 600;
+}
+.evidence summary:focus-visible {
+  outline: 2px solid var(--brand);
+}
+.evidence dl {
+  margin-top: 8px;
+}
+.evidence dl > div,
+.change-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.evidence dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.evidence dd small {
+  display: block;
+  font-weight: 400;
+}
+.evidence > small {
+  display: block;
+  padding: 8px 0;
+}
+.event-actions button {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  padding-inline: 12px;
+}
+.listing > .row {
+  margin-top: 10px;
+}
+.listing > .row button {
+  font-size: 13px;
+  color: var(--sub);
+}
+.discover button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.event-inbox {
+  margin: 16px auto;
+  max-width: 920px;
+  overflow-wrap: anywhere;
+}
+.inbox-listing {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.inbox-listing p {
+  margin: 6px 0;
+}
+.inbox-listing button {
+  color: var(--brand);
+}
+.listing .proposal {
+  margin-top: 16px;
+}
+@media (max-width: 600px) {
+  .event-heading {
+    gap: 10px;
+  }
+  .event-actions button {
+    flex: 1;
+    min-width: 110px;
+  }
+  .discover .row {
+    gap: 8px;
+  }
+  .date-tile {
+    width: 50px;
+  }
+  .event-filters input:not([type="checkbox"]) {
+    min-width: 100%;
+  }
+  .event-filters label,
+  .event-filters button,
+  .event-filters select {
+    font-size: 14px;
+  }
+  .evidence dl > div {
+    display: block;
+  }
+  .evidence dd {
+    text-align: left;
+  }
+}

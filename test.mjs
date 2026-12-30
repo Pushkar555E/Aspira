@@ -31,7 +31,7 @@ assert.deepEqual(parse({ space: "personal", plan: { tasks } }).plan, {
   rev: 0,
   tasks,
 });
-assert.throws(() => parse({ ...current, version: 7 }));
+assert.throws(() => parse({ ...current, version: 8 }));
 assert.throws(() => parse({ ...current, space: "unknown" }));
 assert.throws(() =>
   parse({ ...current, plan: { ...original, previous: [{}] } }),
@@ -344,3 +344,171 @@ assert.equal(
     .auto,
   undefined,
 );
+
+import {
+  advance,
+  canonical,
+  examples,
+  current as registration,
+  observe,
+  expired,
+  statusLabel,
+  stale,
+  identity,
+  interval,
+  validCatalogue,
+  match,
+  notices,
+  eventBlock,
+  localInstant,
+} from "./src/discovery.ts";
+const seen = localInstant("2027-01-01", 600);
+const catalog = examples("2027-01-01", seen);
+const [announced, alreadyOpen, unknownFee, paid, past] = catalog;
+assert(validCatalogue(catalog));
+assert.equal(statusLabel(alreadyOpen, seen), "Open when first checked");
+assert.equal(notices(catalog, seen).length, 0);
+assert(expired(past, seen));
+assert.equal(statusLabel(past, seen), "Expired");
+assert.equal(announced.evidence.Merchandise.value, "Historical");
+assert(match(announced, "kolkata", true, "Cloud").eligible);
+assert(match(announced, "kolkata", true, "Cloud").preferred);
+assert(!match(unknownFee, "kolkata", true, "").eligible);
+assert(match(unknownFee, "kolkata", true, "").review);
+assert(!match(paid, "", true, "").eligible);
+assert(!match(paid, "", true, "").review);
+assert(!match(announced, "Delhi", true, "").eligible);
+const opened = advance(announced, seen + 1);
+const unchanged = advance(opened, seen + 2);
+assert.equal(
+  notices([observe(unchanged, "Open", seen + 3)], seen + 4).length,
+  1,
+);
+assert.equal(
+  notices([observe({ ...announced, watch: false }, "Open", seen + 1)], seen + 1)
+    .length,
+  0,
+);
+assert.equal(
+  notices(
+    [observe({ ...announced, deadline: seen }, "Open", seen + 1)],
+    seen + 1,
+  ).length,
+  0,
+);
+const timeout = advance(unchanged, seen + 3);
+assert.equal(registration(timeout), "Open");
+assert.equal(timeout.lastOK, unchanged.lastOK);
+assert(!stale(timeout, seen + 4));
+const offline = advance(timeout, seen + 4);
+assert(stale(offline, seen + 4));
+assert(stale(unchanged, unchanged.lastOK + 2 * interval));
+assert.deepEqual(offline.history, unchanged.history);
+assert.equal(offline.evidence, unchanged.evidence);
+const closed = advance(offline, seen + 5),
+  reopened = advance(closed, seen + 6);
+assert.equal(registration(closed), "Closed");
+assert(!stale(reopened, seen + 6));
+assert.equal(notices([reopened], seen + 7).length, 2);
+assert.equal(
+  notices([reopened], localInstant(reopened.date, reopened.end)).length,
+  0,
+);
+assert.equal(
+  notices([{ ...announced, reminder: true }], seen)[0].at,
+  announced.deadline - 86400000,
+);
+assert(eventBlock(announced).locked);
+assert.equal(canonical("javascript:alert(1)"), "");
+assert.equal(canonical("https://example.org/a?token=example"), "");
+assert.equal(
+  identity(announced),
+  identity({ ...announced, source: announced.source + "/" }),
+);
+assert(!validCatalogue([...catalog, announced]));
+assert(!validCatalogue([{ ...announced, source: "data:text/plain,abc" }]));
+assert(!validCatalogue([{ ...announced, evidence: {} }]));
+assert(!validCatalogue([{ ...announced, history: [] }]));
+assert(
+  !validCatalogue([
+    { ...announced, history: [{ ...announced.history[0], notice: true }] },
+  ]),
+);
+const trackedPlan = {
+  ...original,
+  settings: { ...base, listings: [reopened] },
+};
+assert.deepEqual(parse(archive(defaults[1], trackedPlan)).plan, trackedPlan);
+assert.deepEqual(parse({ ...current, version: 6 }).plan, original);
+console.log(
+  "Discovery baseline, evidence, filters, expiry, timeouts, reopening and backup passed",
+);
+
+import { approved, refresh } from "./src/organizer.ts";
+assert.equal(
+  notices(
+    [observe(observe(opened, "Unknown", seen + 2), "Open", seen + 3)],
+    seen + 4,
+  ).length,
+  1,
+);
+const manual = { ...announced, sample: false };
+const checkClock = () => seen + interval;
+let calls = 0;
+const fakeRequest = async (url, opts) => {
+  calls++;
+  assert.equal(url, "https://example.org/feed");
+  assert.equal(opts.credentials, "omit");
+  assert.equal(opts.redirect, "error");
+  return Response.json({
+    state: "Open",
+    facts: {
+      Fee: "Free",
+      Eligibility: "Everyone",
+      Certificate: "Unknown",
+      Food: "Unknown",
+      Merchandise: "Unknown",
+    },
+  });
+};
+assert.equal(await refresh(manual, checkClock, fakeRequest), manual);
+assert.equal(calls, 0);
+approved.push({
+  source: manual.source,
+  edition: manual.edition,
+  endpoint: "https://example.org/feed",
+});
+assert.equal(await refresh(manual, () => seen, fakeRequest), manual);
+assert.equal(
+  registration(await refresh(manual, checkClock, fakeRequest)),
+  "Open",
+);
+assert.equal(calls, 1);
+assert(
+  (
+    await refresh(
+      manual,
+      checkClock,
+      async () => new Response(null, { status: 403 }),
+    )
+  ).suspended,
+);
+assert(
+  (
+    await refresh(
+      manual,
+      checkClock,
+      async () => new Response(null, { status: 429 }),
+    )
+  ).retry > checkClock(),
+);
+assert.equal(
+  (
+    await refresh(manual, checkClock, async () =>
+      Response.json({ state: "Open" }),
+    )
+  ).lastOK,
+  seen,
+);
+approved.pop();
+console.log("Approved feed, access limits and incomplete observations passed");

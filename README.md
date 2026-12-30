@@ -1,4 +1,4 @@
-# Aspira v0.6 • Local planner
+# Aspira v0.7 • Local planner
 
 Open Aspira.html in Chrome or Edge for standalone use. No server, account or API key needed. Keep the file at the same path in the same browser profile. Opening another copy, clearing site data or using a private window can separate or erase local data. Use Backup to download your tasks regularly. Backup files are readable JSON and can include the previous task list, even after clearing tasks.
 
@@ -8,6 +8,18 @@ Open Aspira.html in Chrome or Edge for standalone use. No server, account or API
 2. Switch to My workspace using the top selector. Choose Add task. Enter a name, date and a same-day time range. Fixed time prevents automatic moves. Click a task name to edit or delete it.
 3. Open More → Tasks to search and filter by status and Calendar to browse days. Check a box to finish a task. One undo is available per workspace until the next edit.
 4. Open Backup (under More on phones) to export or restore in the matching workspace. Restore replaces the current tasks after confirmation. Export first.
+
+## Phase 7 discovery
+
+Choose **Discover → Track event** to save a public HTTPS organizer page and edition. Use device-local dates and times. Check the organizer yourself, then use **Record check** to update registration, fee, eligibility and benefits. Use **Check failed** if the page is unavailable. Two failures or an hour without a successful check marks the result stale. Historical benefits refer to earlier editions.
+
+**Free only** excludes paid listings and separates unknown fees for review. A saved interest prioritizes title matches. Watching creates local Inbox entries when registration changes to open. An event already open at first sight gets a label. You can set a one-day deadline reminder. Preview overlaps before adding a fixed calendar block. Removing a listing leaves calendar tasks intact.
+
+**Try sample events** loads fictional examples. Run six checks on Cloud Builders Meetup to see opening, repeat, two failures, closure and reopening. Use **Remove samples** to discard the examples and their notices. Version 7 backups include tracked URLs, observations and Inbox state. Keep them private.
+
+No organizer feed is enabled and there is no background monitoring, external delivery or automatic registration. For self-hosting, src/organizer.ts accepts operator-reviewed public HTTPS endpoints matched to a specific source and edition. Review permission, privacy, rate limits and zero-cost access before adding one. Manual refresh requires a JSON object with state and facts using all five fields and the exact values in src/discovery.ts. The minimum interval is 30 minutes. User-entered URLs never become fetch targets.
+
+With Chrome and playwright-core available, run node discovery-check.cjs after building to exercise the offline workflow.
 
 ## Phase 6 assistant and memory
 
@@ -22,7 +34,7 @@ Open **Assistant** and choose Study or Discover. Type **Help** to see examples. 
 | Complete Reading | Previews completion. Reopen Reading reverses the status. |
 | Remind me about Reading 15 minutes before | Shows an in-app reminder. Use Remove reminder for Reading to remove it. |
 | I have 30 minutes today | Keeps whole unfinished blocks that fit. Looks up to seven days ahead for the rest. If no safe arrangement fits, nothing moves. |
-| Show events | Discover searches upcoming events already in this workspace. Live monitoring is planned for Phase 7. |
+| Show events | Discover searches upcoming events already in this workspace. Includes locally tracked listings. |
 
 Check the proposal before applying. Cancel leaves the plan untouched. Undo restores the previous plan. Choose the exact task in Tasks when several titles match. Inbox reminders follow a task when it moves and disappear on completion. The bell count refreshes while the app is open. There is no background or external delivery.
 
@@ -57,7 +69,7 @@ Before upgrading, export important workspaces when possible. Close old tabs and 
 
 Use **+ New workspace** in the selector for a separate plan. Workspaces share the browser profile and theme. They do not protect against another person using that profile. Use separate browser profiles for privacy. Export each workspace separately. Keep the JSON private because it can include deleted tasks in undo history.
 
-Restore accepts v0.1/v0.2 task exports and version 3 through 6 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
+Restore accepts v0.1/v0.2 task exports and version 3 through 7 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
 
 ## Phase 2 navigation
 
@@ -75,7 +87,7 @@ npm.cmd test
 npm.cmd run dev
 ~~~
 
-Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 6 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
+Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 7 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
 
 ## Learn the project
 
@@ -86,7 +98,7 @@ Open the local address printed by Vite. The dev server has its own browser stora
 - src/planning.tsx contains goal, capacity, prerequisite and missed-task controls.
 - src/main.tsx renders the interface, manages separate workspaces and records the previous task list on each change. Only one previous version is retained.
 - src/storage.ts validates records and controls IndexedDB transactions. src/workspaces.tsx handles selection and recovery.
-- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.5 standalone HTML path as an optional argument for an upgrade test.
+- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.6 standalone HTML path as an optional argument for an upgrade test.
 - src/style.css contains layout and themes. src/tram.png is the generated Kolkata illustration.
 - test.mjs checks pure planner rules. bundle.mjs embeds the compiled assets into one file.
 - verify.py is an optional browser smoke test. With Python Playwright and its Chromium installed, run it after building in a disposable checkout. Screenshots are written for inspection.

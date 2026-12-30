@@ -1,3 +1,4 @@
+import type { Listing } from "./discovery";
 import type { Preferences } from "./assistant";
 import type { Source } from "./semester";
 export type Task = {
@@ -25,6 +26,7 @@ export type Goal = {
 export type Settings = {
   goals: Goal[];
   assistant?: Preferences;
+  listings?: Listing[];
   limit: number;
   start: number;
   end: number;
