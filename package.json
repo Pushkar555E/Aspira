@@ -1,18 +1,21 @@
 {
   "name": "aspira",
-  "version": "0.10.0",
-  "description": "",
+  "version": "0.11.0",
+  "description": "An offline-first planner for study, tasks and event discovery.",
+  "private": true,
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "test": "node test.mjs",
+    "test": "node test.mjs && node handoff-test.mjs",
+    "handoff": "node handoff.mjs",
+    "preview": "vite preview",
     "dev": "vite",
     "build": "tsc && vite build && node bundle.mjs"
   },
   "keywords": [],
   "author": "",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "lucide-react": "^1.96.0",

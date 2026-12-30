@@ -24,13 +24,10 @@ let html = asset("index.html")
     /<link [^>]*href="([^"]+\.css)"[^>]*>/,
     (_, p) => "<style>" + asset(p) + "</style>",
   );
-write(
-  "dist/Aspira.html",
-  html +
-    "\n<!--\n" +
-    read("THIRD-PARTY.txt", "utf8").replaceAll("--", "—") +
-    "\n-->",
-);
+// Both builds render the same embedded license notices in Settings.
+write("dist/Aspira.html", html);
+for (const name of ["LICENSE", "THIRD-PARTY.txt"])
+  write("dist/" + name, read(name));
 
 // Cache only this build's public shell. Private workspace data stays in IndexedDB.
 import { createHash } from "node:crypto";

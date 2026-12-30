@@ -1548,3 +1548,21 @@ header button[aria-label="Inbox"] {
     transition: none !important;
   }
 }
+
+.about {
+  margin: 18px 0;
+  max-width: none;
+}
+.about summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--brand);
+}
+.about pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 22rem;
+  overflow: auto;
+  line-height: 1.6;
+  font-size: 14px;
+}

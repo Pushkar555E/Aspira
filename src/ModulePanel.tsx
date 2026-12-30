@@ -276,7 +276,8 @@ function Importer({
         <>
           <h3>Import preview · {format.toUpperCase()} v1</h3>
           <p role="status">
-            {data.items.length} new · {data.duplicates} duplicates ·{" "}
+            {data.items.length} new · {data.duplicates}{" "}
+            {data.duplicates === 1 ? "duplicate" : "duplicates"} ·{" "}
             {data.items.filter((i) => i.overlap).length} overlapping ·{" "}
             {data.invalid} unsupported · {data.changed} changed IDs skipped
           </p>

@@ -1,6 +1,15 @@
-# Aspira v0.10 • Local planner
+# Aspira v0.11 • Local planner
 
 Open Aspira.html in Chrome or Edge for standalone use. No server, account or API key needed. Keep the file at the same path in the same browser profile. Opening another copy, clearing site data or using a private window can separate or erase local data. Use Backup to download your tasks regularly. Backup files are readable JSON and can include the previous task list, even after clearing tasks.
+
+## Phase 11 handoff
+
+Start with the [clean installation and self-hosting guide](docs/HANDOFF.md). For a quick offline exercise, open **More → Settings** and download the [sample CSV](samples/tasks.csv). Preview it in an empty workspace through **More → Modules**. No account, cloud key or private data is needed.
+
+- [Contributing](CONTRIBUTING.md) covers testing and code changes.
+- [Security](SECURITY.md) covers private reporting and data handling.
+- [MIT License](LICENSE) covers Aspira's original software and documentation. [Third-party notices](THIRD-PARTY.txt) are also readable offline in Settings.
+- [Release review](docs/RELEASE-REVIEW.md) records performance, accessibility, quotas and recovery checks.
 
 ## Five-minute walkthrough
 
@@ -116,7 +125,7 @@ The HTTPS deployment caches its public shell after a successful first visit at t
 
 ## Development on Windows
 
-Use Node.js 24 and npm. From PowerShell in the project folder run each command separately.
+Tested with Node.js 26 and npm 11. From PowerShell in the project folder run each command separately.
 
 ~~~powershell
 npm.cmd ci
@@ -124,7 +133,7 @@ npm.cmd test
 npm.cmd run dev
 ~~~
 
-Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 10 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
+Open the local address printed by Vite. The dev server has its own browser storage. To rebuild, run npm.cmd run build and open dist\Aspira.html. The root HTML is the packaged Phase 11 build. Refresh it from dist after testing a release. Dependency installation needs internet. The standalone file includes the interface, artwork and scripts for offline use.
 
 ## Learn the project
 
@@ -135,7 +144,7 @@ Open the local address printed by Vite. The dev server has its own browser stora
 - src/planning.tsx contains goal, capacity, prerequisite and missed-task controls.
 - src/main.tsx renders the interface, manages separate workspaces and records the previous task list on each change. Only one previous version is retained.
 - src/storage.ts validates records and controls IndexedDB transactions. src/workspaces.tsx handles selection and recovery.
-- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.9 standalone HTML path as an optional argument for an upgrade test.
+- storage-check.cjs uses Chrome and playwright-core in temporary profiles. With playwright-core available, run node storage-check.cjs after building. Pass a v0.2 through v0.10 standalone HTML path as an optional argument for an upgrade test.
 - src/style.css contains layout and themes. src/tram.png is the generated Kolkata illustration.
 - test.mjs checks pure planner rules. bundle.mjs embeds the compiled assets into one file.
 - verify.py is an optional browser smoke test. With Python Playwright and its Chromium installed, run it after building in a disposable checkout. Screenshots are written for inspection.
@@ -144,4 +153,4 @@ Open the local address printed by Vite. The dev server has its own browser stora
 
 ## Boundaries
 
-Local clock times, one task per same-day block, and suggestions for the first unresolved pair on the selected day. Conflict suggestions search later that day within the scheduling window. Missed work is proposed for one selected date at a time. An hour is reserved after the conflicting event. Other travel is not calculated. Review the proposed time yourself. Use one tab for edits. IndexedDB stores workspaces. Browser preferences use localStorage. There is no background monitoring, AI, cross-device sync or registration. No external requests are needed by the standalone build. Third-party license notices are included. A project license still needs selection before open-source publication.
+Local clock times, one task per same-day block, and suggestions for the first unresolved pair on the selected day. Conflict suggestions search later that day within the scheduling window. Missed work is proposed for one selected date at a time. An hour is reserved after the conflicting event. Other travel is not calculated. Review the proposed time yourself. Use one tab for edits. IndexedDB stores workspaces. Browser preferences use localStorage. There is no background monitoring, AI, cross-device sync or registration. No external requests are needed by the standalone build. Keep the project license and third-party notices with distributed copies.

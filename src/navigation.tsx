@@ -1,3 +1,4 @@
+import { About } from "./About";
 import { StorageReview } from "./StorageReview";
 import { enabled, type Modules } from "./modules";
 import {
@@ -144,6 +145,7 @@ export function Panel({
           </button>
         </section>
         <StorageReview backup={backup} />
+        <About />
       </>
     );
   if (!(view in upcoming)) return null;

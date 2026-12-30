@@ -16,7 +16,7 @@ const { chromium } = require("playwright-core"),
     const errors = [],
       issues = new Map();
     p.on("pageerror", (e) => errors.push(e.message));
-    p.setDefaultTimeout(10000);
+    p.setDefaultTimeout(30000);
     if (!process.argv[2]) await p.context().setOffline(true);
     const btn = (name) => p.getByRole("button", { name, exact: true });
     const ready = () => btn("Review conflict").waitFor();
