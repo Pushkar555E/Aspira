@@ -37,12 +37,30 @@ import {
   addProfile,
 } from "./storage";
 import { Workspaces, download, readBackup, type Session } from "./workspaces";
+import { Goals, GoalForm, Links, Capacity, Limits, Preview } from "./planning";
+import {
+  acyclic,
+  base,
+  catchUp,
+  deadline,
+  late,
+  missed,
+  ordered,
+  workload,
+  type Plan,
+  type Goal,
+  type Settings,
+} from "./plan";
 import tram from "./tram.png";
 import "./style.css";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) =>
   d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+function localClock() {
+  const now = new Date();
+  return { day: iso(now), minute: now.getHours() * 60 + now.getMinutes() };
+}
 const today = iso(new Date());
 const shift = (day: string, n: number) => {
   const d = new Date(day + "T12:00");
@@ -90,6 +108,15 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
   const space = profile.id,
     demo = space === "demo";
   const [plan, setPlan] = useState(initial);
+  const settings = plan.settings ?? base;
+  const [goal, setGoal] = useState<Goal>();
+  const [link, setLink] = useState<string>();
+  const [preview, setPreview] = useState<ReturnType<typeof catchUp>>();
+  const [now, setNow] = useState(localClock);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(localClock()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const storedDay = read(space + "Day");
   const [day, setDay] = useState(
     validDay(storedDay) ? storedDay : demo ? friday : today,
@@ -139,7 +166,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
   const done = daily.filter((t) => t.done).length;
   const pairs = conflicts(daily),
     [a, b] = pairs[0] || [],
-    move = a && propose(tasks, a, b);
+    move = a && propose(tasks, a, b, settings);
   const pending = daily
     .filter((t) => !t.done)
     .reduce((n, t) => n + t.end - t.start, 0);
@@ -154,20 +181,23 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
   async function commit(
     next: Task[] | undefined,
     notice: string,
-    restoredUndo?: Task[],
+    nextSettings: Settings = settings,
+    restored?: Plan,
   ) {
     if (pendingWrite.current) return false;
     pendingWrite.current = true;
     setSaving(true);
     try {
-      const updated = change(plan, plan.rev, next);
+      const updated = change(plan, plan.rev, next, nextSettings);
       if (
-        restoredUndo &&
+        restored?.previous &&
         plan.rev === 0 &&
         !plan.tasks.length &&
         !plan.previous
-      )
-        updated.previous = restoredUndo;
+      ) {
+        updated.previous = restored.previous;
+        updated.previousSettings = restored.previousSettings ?? base;
+      }
       await writePlan(db, space, plan, updated);
       setPlan(updated);
       close();
@@ -216,14 +246,79 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
       bus.close();
     };
   }, [db, space, modal]);
-  function open(t?: Task) {
+  function editGoal(g?: Goal) {
+    setGoal(g);
+    setModal("goal");
+  }
+  function saveGoal(g: Goal) {
+    if (
+      !g.title ||
+      new Set(g.milestones).size !== g.milestones.length ||
+      g.milestones.some((m) => m.length > 100)
+    ) {
+      setError("Enter a goal and unique milestones of up to 100 characters.");
+      return;
+    }
+    const linked = tasks.filter((t) => t.goal === g.id);
+    if (
+      linked.some((t) => t.milestone && !g.milestones.includes(t.milestone))
+    ) {
+      setError(
+        "Reassign linked tasks before removing or renaming their milestone.",
+      );
+      return;
+    }
+    if (g.due && linked.some((t) => !t.done && t.date > g.due!)) {
+      setError("Some linked tasks are scheduled after this target date.");
+      return;
+    }
+    const goals = goal
+      ? settings.goals.map((x) => (x.id === g.id ? g : x))
+      : [...settings.goals, g];
+    commit(tasks, "Goal saved", { ...settings, goals });
+  }
+  function removeGoal() {
+    if (
+      !goal ||
+      !confirm(
+        "Delete this goal and unlink its tasks? All scheduled tasks will stay.",
+      )
+    )
+      return;
+    commit(
+      tasks.map((t) =>
+        t.goal === goal.id
+          ? { ...t, goal: undefined, milestone: undefined }
+          : t,
+      ),
+      "Goal removed",
+      { ...settings, goals: settings.goals.filter((g) => g.id !== goal.id) },
+    );
+  }
+  function toggle(t: Task) {
+    if (!t.done && t.after && !tasks.find((x) => x.id === t.after)?.done) {
+      setError("Complete the prerequisite first.");
+      return;
+    }
+    if (t.done && tasks.some((x) => x.after === t.id && x.done)) {
+      setError("Reopen dependent tasks first.");
+      return;
+    }
+    commit(
+      tasks.map((x) => (x.id === t.id ? { ...t, done: !t.done } : x)),
+      t.done ? "Task reopened" : "Task completed",
+    );
+  }
+  function open(t?: Task, goalId?: string) {
+    setError("");
+    setLink(goalId);
     setEdit(t);
     setModal("edit");
   }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget),
-      get = (k: string) => String(fd.get(k)).trim();
+      get = (k: string) => String(fd.get(k) ?? "").trim();
     const task: Task = {
       id: edit?.id ?? crypto.randomUUID(),
       title: get("title"),
@@ -233,9 +328,33 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
       done: edit?.done ?? false,
       kind: get("kind"),
       locked: fd.has("locked"),
+      goal: get("goal") || undefined,
+      milestone: get("milestone") || undefined,
+      due: get("due") || undefined,
+      after: get("after") || undefined,
     };
     if (!task.title || task.start >= task.end) {
       setError("Enter a title and an end time after the start.");
+      return;
+    }
+    const others = tasks.filter((t) => t.id !== task.id);
+    if (!acyclic([...others, task])) {
+      setError("Choose a prerequisite that does not create a cycle.");
+      return;
+    }
+    if (
+      !ordered(task, others) ||
+      (task.done &&
+        task.after &&
+        !others.find((t) => t.id === task.after)?.done)
+    ) {
+      setError(
+        "Schedule prerequisites first and finish them before completing dependent tasks.",
+      );
+      return;
+    }
+    if (late(task, settings)) {
+      setError("Schedule this task on or before its deadline and goal target.");
       return;
     }
     if (
@@ -420,6 +539,29 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               })}
             </div>
           )}
+          {view === "Goals" && (
+            <Goals
+              goals={settings.goals}
+              tasks={tasks}
+              edit={editGoal}
+              add={(g) => open(undefined, g.id)}
+              open={open}
+            />
+          )}
+          {view === "Calendar" && (
+            <Capacity
+              s={settings}
+              tasks={tasks}
+              day={day}
+              date={date}
+              edit={() => setModal("capacity")}
+              count={tasks.filter((t) => missed(t, now)).length}
+              review={() => {
+                setPreview(catchUp(plan, day, localClock()));
+                setModal("missed");
+              }}
+            />
+          )}
           <Panel
             view={view}
             go={go}
@@ -508,14 +650,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                         type="checkbox"
                         aria-label={"Complete " + t.title}
                         checked={t.done}
-                        onChange={() =>
-                          commit(
-                            tasks.map((x) =>
-                              x.id === t.id ? { ...t, done: !t.done } : x,
-                            ),
-                            t.done ? "Task reopened" : "Task completed",
-                          )
-                        }
+                        onChange={() => toggle(t)}
                       />
                     </label>
                     <button
@@ -525,6 +660,16 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                       <strong>{t.title}</strong>
                       <small>
                         {t.kind}
+                        {t.goal &&
+                          " · " +
+                            settings.goals.find((g) => g.id === t.goal)?.title}
+                        {t.milestone && " / " + t.milestone}
+                        {deadline(t, settings) &&
+                          " · Due " + deadline(t, settings)}
+                        {t.after &&
+                          " · After " +
+                            tasks.find((x) => x.id === t.after)?.title}
+                        {missed(t, now) && " · Missed"}
                         {t.locked && <LockKeyhole />}
                       </small>
                     </button>
@@ -634,24 +779,64 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
         >
           <div className="row">
             <h2 id="title">
-              {modal === "backup"
-                ? "Task backup"
-                : modal === "edit"
-                  ? edit
-                    ? "Edit task"
-                    : "Add task"
-                  : modal === "delete"
-                    ? "Delete task?"
-                    : "Review conflict"}
+              {modal === "goal"
+                ? goal
+                  ? "Edit goal"
+                  : "New goal"
+                : modal === "capacity"
+                  ? "Daily capacity"
+                  : modal === "missed"
+                    ? "Review missed tasks"
+                    : modal === "backup"
+                      ? "Task backup"
+                      : modal === "edit"
+                        ? edit
+                          ? "Edit task"
+                          : "Add task"
+                        : modal === "delete"
+                          ? "Delete task?"
+                          : "Review conflict"}
             </h2>
             <button disabled={saving} aria-label="Close" onClick={close}>
               <X />
             </button>
           </div>
-          {modal === "backup" ? (
+          {modal === "goal" ? (
+            <GoalForm goal={goal} save={saveGoal} remove={removeGoal} />
+          ) : modal === "capacity" ? (
+            <Limits
+              s={settings}
+              save={(s) => {
+                if (s.start >= s.end) {
+                  setError("Latest end must be after earliest start.");
+                  return;
+                }
+                commit(tasks, "Capacity saved", s);
+              }}
+            />
+          ) : modal === "missed" && preview ? (
+            <Preview
+              preview={preview}
+              cancel={close}
+              apply={async () => {
+                const fresh = catchUp(plan, preview.day, localClock());
+                if (
+                  fresh.rev !== preview.rev ||
+                  JSON.stringify(fresh.moves) !== JSON.stringify(preview.moves)
+                ) {
+                  setPreview(fresh);
+                  setError("The schedule changed. Review the updated times.");
+                  return;
+                }
+                if (await commit(fresh.tasks, "Missed tasks rescheduled"))
+                  date(preview.day);
+              }}
+            />
+          ) : modal === "backup" ? (
             <>
               <p>
-                <strong>{profile.name}</strong> · {tasks.length} tasks
+                <strong>{profile.name}</strong> · {tasks.length} tasks ·{" "}
+                {settings.goals.length} goals
               </p>
               <p>
                 Stored in this browser only. Clearing site data can erase all
@@ -711,14 +896,17 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                             profile.name +
                             " with " +
                             backup.plan.tasks.length +
-                            " from this backup?",
+                            " tasks and " +
+                            (backup.plan.settings?.goals.length ?? 0) +
+                            " goals? This also replaces capacity settings.",
                         )
                       ) {
                         if (
                           await commit(
                             backup.plan.tasks,
                             "Backup restored",
-                            backup.plan.previous,
+                            backup.plan.settings ?? base,
+                            backup.plan,
                           )
                         )
                           go("Tasks");
@@ -802,6 +990,12 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                   ))}
                 </select>
               </label>
+              <Links
+                settings={settings}
+                tasks={tasks}
+                task={edit}
+                initial={link}
+              />
               <label className="fixed">
                 <input
                   type="checkbox"
@@ -830,13 +1024,23 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
           ) : modal === "delete" ? (
             <>
               <p>{edit?.title}</p>
+              {tasks.some((t) => t.after === edit?.id) && (
+                <p>
+                  Deleting this task will remove it as a prerequisite from
+                  dependent tasks.
+                </p>
+              )}
               <div className="row">
                 <button onClick={close}>Cancel</button>
                 <button
                   className="danger"
                   onClick={() =>
                     commit(
-                      tasks.filter((t) => t.id !== edit?.id),
+                      tasks
+                        .filter((t) => t.id !== edit?.id)
+                        .map((t) =>
+                          t.after === edit?.id ? { ...t, after: undefined } : t,
+                        ),
                       "Task deleted",
                     )
                   }
@@ -870,9 +1074,13 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                 <p>
                   {a.locked
                     ? "Both times are fixed. Edit a task to unlock it."
-                    : "No later slot before 10 PM. Reschedule " +
-                      (a.end - a.start) +
-                      " minutes manually."}
+                    : workload(tasks, a.date) > settings.limit
+                      ? "Over daily capacity by " +
+                        (workload(tasks, a.date) - settings.limit) +
+                        " min. Choose another day or adjust capacity in Calendar."
+                      : "No later slot fits your schedule and limits. Reschedule " +
+                        (a.end - a.start) +
+                        " minutes manually."}
                 </p>
               )}
               <div className="row">

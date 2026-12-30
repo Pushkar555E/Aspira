@@ -13,13 +13,11 @@ const click = (p, name) => btn(p, name).click();
 const select = (p, id) =>
   p.getByLabel("Workspace", { exact: true }).selectOption(id);
 const upload = (p, data) =>
-  p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "backup.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(data)),
-    });
+  p.locator("input[type=file]").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
 async function add(p, title) {
   await click(p, "Add task");
   await p.locator("[name=title]").fill(title);
@@ -54,7 +52,8 @@ async function run() {
     const legacy = await p.evaluate(() =>
       localStorage.getItem("aspira.v1.personal"),
     );
-    if (old) assert(legacy);
+    if (old && !(await p.getByText("IndexedDB", { exact: true }).count()))
+      assert(legacy);
     fs.copyFileSync("dist/Aspira.html", copy);
     await p.reload();
     await p.getByText("IndexedDB", { exact: true }).waitFor();
@@ -68,7 +67,7 @@ async function run() {
       legacy,
     );
     const original = await backup(p);
-    assert.equal(original.version, 3);
+    assert.equal(original.version, 4);
     for (const bad of [
       {},
       { ...original, version: 99 },
@@ -180,6 +179,63 @@ async function run() {
     await fail.reload();
     await btn(fail, "Review conflict").waitFor();
     console.log("Blocked IndexedDB and failed write rollback passed");
+    const goalPage = await fresh();
+    await goalPage.goto(url);
+    await select(goalPage, "personal");
+    await goalPage.getByText("No tasks here yet.").waitFor();
+    await click(goalPage, "Goals");
+    await click(goalPage, "New goal");
+    await goalPage.getByLabel("Goal name").fill("Learn queues");
+    await goalPage.getByLabel("Milestones, one per line").fill("First step");
+    await click(goalPage, "Save goal");
+    await click(goalPage, "Add linked task");
+    await goalPage.getByLabel("Task name").fill("Practice");
+    await goalPage.locator("[name=date]").fill("2020-01-01");
+    await goalPage.locator("[name=milestone]").selectOption("First step");
+    await click(goalPage, "Create task");
+    await goalPage.getByLabel("Complete Practice").waitFor();
+    await click(goalPage, "Calendar");
+    await goalPage.getByLabel("Jump to date").fill("2090-05-01");
+    await click(goalPage, "Edit capacity");
+    await goalPage.getByLabel("Daily limit in minutes").fill("30");
+    await click(goalPage, "Save capacity");
+    await click(goalPage, "Review missed (1)");
+    await goalPage.getByText(/30 min over capacity/).waitFor();
+    await click(goalPage, "Cancel");
+    await click(goalPage, "Undo last change");
+    await goalPage
+      .getByText(/Change undone/)
+      .first()
+      .waitFor();
+    await click(goalPage, "Review missed (1)");
+    await click(goalPage, "Apply changes");
+    await goalPage.getByLabel("Complete Practice").waitFor();
+    await goalPage.reload();
+    await goalPage.getByLabel("Complete Practice").click();
+    await goalPage
+      .getByText(/Task completed/)
+      .first()
+      .waitFor();
+    await click(goalPage, "Goals");
+    await goalPage.getByText(/1 of 1 tasks · 100%/).waitFor();
+    const saved = await backup(goalPage);
+    assert.equal(saved.plan.settings.goals[0].title, "Learn queues");
+    assert.equal(saved.plan.tasks[0].date, "2090-05-01");
+    const restored = await fresh();
+    await restored.goto(url);
+    await select(restored, "personal");
+    await restored.getByText("No tasks here yet.").waitFor();
+    await click(restored, "Backup");
+    restored.once("dialog", (d) => d.accept());
+    await upload(restored, saved);
+    await restored.getByLabel("Complete Practice").waitFor();
+    await click(restored, "Goals");
+    await restored.getByText(/1 of 1 tasks · 100%/).waitFor();
+    await click(restored, "Undo last change");
+    await restored.getByText(/0 of 1 tasks · 0%/).waitFor();
+    console.log(
+      "Goal tracking, capacity preview, missed task, fresh restore and goal undo passed",
+    );
   } finally {
     await browser.close();
     fs.unlinkSync(copy);

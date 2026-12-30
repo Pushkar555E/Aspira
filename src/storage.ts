@@ -1,4 +1,4 @@
-import type { Plan, Task } from "./plan";
+import { acyclic, base, type Settings, type Plan, type Task } from "./plan.ts";
 
 export const categories = ["Study", "Project", "Personal", "Event"];
 export type Profile = { id: string; name: string };
@@ -35,6 +35,47 @@ function validTasks(rows: unknown): rows is Task[] {
     new Set(rows.map((t) => t.id)).size === rows.length
   );
 }
+function validSchedule(tasks: Task[], s: Settings = base) {
+  const text = (v: unknown) =>
+    typeof v === "string" && !!v.trim() && v.length <= 100;
+  if (
+    !s ||
+    ![s.limit, s.start, s.end].every(Number.isInteger) ||
+    s.limit < 1 ||
+    s.limit > 1440 ||
+    s.start < 0 ||
+    s.end >= 1440 ||
+    s.end <= s.start ||
+    !Array.isArray(s.goals)
+  )
+    return false;
+  if (
+    !s.goals.every(
+      (g) =>
+        g &&
+        text(g.id) &&
+        text(g.title) &&
+        (g.due === undefined || validDay(g.due)) &&
+        Array.isArray(g.milestones) &&
+        g.milestones.every(text) &&
+        new Set(g.milestones).size === g.milestones.length,
+    )
+  )
+    return false;
+  const goals = new Map(s.goals.map((g) => [g.id, g]));
+  return (
+    goals.size === s.goals.length &&
+    tasks.every(
+      (t) =>
+        (t.after === undefined || (typeof t.after === "string" && !!t.after)) &&
+        (t.goal === undefined || goals.has(t.goal)) &&
+        (t.milestone === undefined ||
+          (!!t.goal && goals.get(t.goal)?.milestones.includes(t.milestone))) &&
+        (t.due === undefined || validDay(t.due)),
+    ) &&
+    acyclic(tasks)
+  );
+}
 export function validPlan(value: unknown): value is Plan {
   const p = value as Plan;
   return (
@@ -42,7 +83,10 @@ export function validPlan(value: unknown): value is Plan {
     Number.isSafeInteger(p.rev) &&
     p.rev >= 0 &&
     validTasks(p.tasks) &&
-    (p.previous === undefined || validTasks(p.previous))
+    validSchedule(p.tasks, p.settings) &&
+    (p.previous === undefined
+      ? p.previousSettings === undefined
+      : validTasks(p.previous) && validSchedule(p.previous, p.previousSettings))
   );
 }
 function validProfile(p: Profile) {
@@ -56,7 +100,7 @@ function validProfile(p: Profile) {
   );
 }
 export function archive(profile: Profile, plan: Plan) {
-  return { version: 3, space: profile.id, name: profile.name, plan };
+  return { version: 4, space: profile.id, name: profile.name, plan };
 }
 export function parseBackup(text: string) {
   const data = JSON.parse(text);
@@ -67,7 +111,7 @@ export function parseBackup(text: string) {
   };
   const plan = legacy ? { rev: 0, tasks: data?.plan?.tasks } : data.plan;
   if (
-    (!legacy && data.version !== 3) ||
+    (!legacy && data.version !== 3 && data.version !== 4) ||
     !validProfile(profile) ||
     !validPlan(plan)
   )
@@ -80,10 +124,11 @@ export function openDatabase(): Promise<IDBDatabase> {
     // File URLs can share an IndexedDB origin. Scope each standalone copy to its path.
     const name =
       "aspira" + (location.protocol === "file:" ? ":" + location.pathname : "");
-    const request = indexedDB.open(name, 1);
+    const request = indexedDB.open(name, 2);
     request.onupgradeneeded = () => {
       for (const store of ["profiles", "plans", "recovery"])
-        request.result.createObjectStore(store);
+        if (!request.result.objectStoreNames.contains(store))
+          request.result.createObjectStore(store);
     };
     request.onerror = () => reject(request.error);
     request.onblocked = () =>

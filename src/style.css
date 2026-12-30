@@ -843,3 +843,106 @@ dialog p,
     max-width: none;
   }
 }
+
+.goals {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 24px;
+}
+.goals > .row,
+.goal .row,
+.capacity {
+  flex-wrap: wrap;
+}
+.goals article {
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.goals h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goals .empty h2 {
+  justify-content: center;
+}
+.goal progress {
+  display: block;
+  width: 100%;
+  margin: 12px 0 18px;
+}
+.milestone {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.milestone button {
+  justify-content: space-between;
+  text-align: left;
+  flex-wrap: wrap;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.milestone button:hover {
+  background: var(--pale);
+}
+.capacity {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 20px;
+}
+.capacity > div {
+  min-width: 0;
+}
+.capacity > div:last-child {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.capacity p {
+  margin: 4px 0;
+}
+dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+dialog textarea {
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 10px;
+  resize: vertical;
+}
+dialog label,
+dialog select,
+dialog textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+dialog form > .row {
+  position: sticky;
+  bottom: -1px;
+  background: var(--panel);
+  padding-block: 8px;
+}
+@media (max-width: 480px) {
+  .capacity input {
+    width: 100%;
+  }
+  .capacity button {
+    flex: 1;
+    font-size: 14px;
+  }
+  .goal h2 {
+    font-size: 18px;
+  }
+  .milestone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

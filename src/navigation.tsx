@@ -89,8 +89,6 @@ export function Navigation({ view, go }: Props) {
 }
 
 const upcoming = {
-  Goals:
-    "Milestones and linked tasks are planned. You can already schedule individual tasks.",
   Discover:
     "Event monitoring is off. Add an event manually and choose Fixed time to protect its slot.",
   Library:
