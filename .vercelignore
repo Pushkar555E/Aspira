@@ -1,0 +1,8 @@
+.qa/
+docs/
+screenshots/
+Aspira.html
+verify.py
+AGENTS.md
+.env*
+*.local
