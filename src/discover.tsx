@@ -1,5 +1,6 @@
+import { PublicEvents } from "./PublicEvents";
 import { personal, reasons, duringClass, words } from "./learner";
-import { feedFor, refresh } from "./organizer";
+import { connected, feedFor, refresh } from "./organizer";
 import { useState } from "react";
 import {
   CalendarPlus,
@@ -251,7 +252,9 @@ function History({ event: e }: { event: Listing }) {
       <p>
         {e.sample
           ? "Simulated evidence"
-          : "Manually recorded from the organizer page"}
+          : connected(e)
+            ? "Public organizer page · registration links do not guarantee seats"
+            : "Manually recorded from the organizer page"}
         . Historical benefits are unconfirmed for this edition.
       </p>
       <Source event={e} />
@@ -270,7 +273,9 @@ function History({ event: e }: { event: Listing }) {
                       ? "Unconfirmed"
                       : e.sample
                         ? "Sample"
-                        : "User reported"}{" "}
+                        : connected(e)
+                          ? "Organizer statement"
+                          : "User reported"}{" "}
                   · {when(f.at)}
                 </small>
               </dd>
@@ -390,8 +395,8 @@ export function Discover({
           </button>
         </div>
         <p>
-          Check organizer pages yourself and record changes here. No background
-          checks, automatic signups or external alerts.
+          Watch public listings or record your own checks. No automatic signups
+          or checks while the app is closed.
         </p>
         <div className="event-actions">
           <button
@@ -477,17 +482,32 @@ export function Discover({
           this visit.
         </p>
       )}
+      {view === "Upcoming" && (
+        <PublicEvents
+          rev={plan.rev}
+          rows={rows}
+          profile={profile}
+          now={now}
+          clock={clock}
+          save={save}
+          saving={saving}
+          city={city}
+          free={free}
+          search={search}
+          interest={interest}
+        />
+      )}
       {!visible.length && (
         <div className="card empty">
           <h2>
             {rows.length
               ? "No events match these filters"
-              : "Start with a public event page"}
+              : "No saved events yet"}
           </h2>
           <p>
             {rows.length
               ? "Try another view or reset the filters."
-              : "Track a real event or try the simulated opening and reopening sequence."}
+              : "Watch a public result, track a page manually or try sample events."}
           </p>
         </div>
       )}
@@ -529,7 +549,12 @@ export function Discover({
               </div>
               <div>
                 <small>
-                  {e.sample ? "SAMPLE · SIMULATED" : "MANUAL"} · {e.edition}
+                  {e.sample
+                    ? "SAMPLE · SIMULATED"
+                    : connected(e)
+                      ? "PUBLIC"
+                      : "MANUAL"}{" "}
+                  · {e.edition}
                 </small>
                 <h2>{e.title}</h2>
                 <small>
@@ -597,14 +622,18 @@ export function Discover({
             )}
             {!past && (
               <div className="event-actions">
-                <button
-                  className="selected"
-                  disabled={saving}
-                  onClick={() => (e.sample ? check() : button(e.id))}
-                >
-                  {e.sample ? "Run sample check" : "Record check"}
-                </button>
-                {!e.sample && (
+                {connected(e) ? (
+                  <small>Refresh in Upcoming → Check live events.</small>
+                ) : (
+                  <button
+                    className="selected"
+                    disabled={saving}
+                    onClick={() => (e.sample ? check() : button(e.id))}
+                  >
+                    {e.sample ? "Run sample check" : "Record check"}
+                  </button>
+                )}
+                {!e.sample && !connected(e) && (
                   <button
                     disabled={saving}
                     onClick={() =>

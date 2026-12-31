@@ -210,7 +210,8 @@ export function observe(
       .find((h) => h.state !== "Unknown");
     const notice =
       e.watch &&
-      lastKnown?.state !== "Open" &&
+      !!lastKnown &&
+      lastKnown.state !== "Open" &&
       state === "Open" &&
       (!e.deadline || at < e.deadline);
     const recorded = facts ?? e.evidence;
@@ -249,7 +250,10 @@ export function advance(e: Listing, now: number) {
 }
 export function statusLabel(e: Listing, now: number) {
   if (expired(e, now)) return "Expired";
-  if (e.history.length === 1 && current(e) === "Open")
+  if (
+    current(e) === "Open" &&
+    e.history.slice(0, -1).every((h) => h.state === "Unknown")
+  )
     return "Open when first checked";
   return current(e);
 }

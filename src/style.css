@@ -1748,3 +1748,34 @@ header button[aria-label="Inbox"] {
 .ocr-panel h3 {
   margin: 0;
 }
+
+.public-events {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.public-events .row {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.public-events .fixed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.public-events .fixed input {
+  flex-shrink: 0;
+}
+.public-result {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.public-result h3 {
+  margin: 0 0 8px;
+}
+.public-result a {
+  color: var(--brand);
+}
+.public-result .event-facts {
+  margin: 12px 0;
+}

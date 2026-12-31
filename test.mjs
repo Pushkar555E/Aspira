@@ -916,3 +916,137 @@ assert.equal(estimate("Overview [20 minutes]").minutes, 20);
 assert.equal(estimate("Topic 10").minutes, 45);
 assert.equal(estimate("Sorting, graphs, trees").level, "Challenging");
 console.log("OCR page limits, line cleanup and syllabus estimates passed");
+
+import handler15, { cards, details } from "./api/v1/events.js";
+import {
+  draftPublic,
+  loadPublic,
+  decodeBulletin,
+  updateWatches,
+} from "./src/organizer.ts";
+const fakeCard15 = (path) =>
+  '<a class="v3-event-card" href="' +
+  path +
+  '"><span class="chapter-brand-block" title="KOLKATA"></span><div class="v3-event-card__title">Study Meetup</div></a>';
+const card15 = cards(
+  fakeCard15("/c/kolkata/study") +
+    fakeCard15("//evil.example") +
+    fakeCard15("/c/chapter/..") +
+    fakeCard15("/c/kolkata/form?a"),
+);
+assert.equal(card15.length, 1);
+const extract15 = (action, body = "") =>
+  details(
+    card15[0],
+    '<time datetime="2030-01-23T15:00:00"></time><time datetime="2030-01-23T16:00:00"></time><div aria-label="Event actions">' +
+      action +
+      '</div><div class="v3-text-primary v3-html-content"><p>' +
+      body +
+      "</p></div>",
+  );
+const signup15 = '<a href="/c/kolkata/study/rsvp" class="btn">Register</a>';
+assert.equal(extract15(signup15 + "Sold out").state, "Unknown");
+assert.equal(extract15("Join waitlist").state, "Waitlisted");
+assert.equal(extract15("Registration closed").state, "Closed");
+assert.equal(extract15("Coming soon").state, "Announced");
+assert.equal(extract15("<a href='/login'>Register</a>").state, "Unknown");
+assert.deepEqual(
+  extract15(
+    signup15,
+    "Free software. Last year we offered swag. No food provided.",
+  ).facts,
+  {},
+);
+const open15 = extract15(
+  signup15,
+  "Free entry. Lunch provided. Swag included. Certificates provided. Open to everyone.",
+);
+assert.equal(open15.state, "Open");
+assert.deepEqual(open15.facts, {
+  Fee: "Free",
+  Food: "Offered",
+  Merchandise: "Offered",
+  Certificate: "Offered",
+  Eligibility: "Everyone",
+});
+const time15 = Date.parse("2030-01-01T10:00Z");
+const shot15 = (n, state = "Open") => ({
+  partial: false,
+  checked: time15 + n * interval,
+  events: [{ ...open15, state }],
+});
+const watch15 = draftPublic({ ...open15, state: "Announced" }, time15, "unit");
+assert.equal(notices([draftPublic(open15, time15, "first")], time15).length, 0);
+let records15 = [watch15, manual];
+for (const [i, state] of [
+  "Open",
+  "Open",
+  "Unknown",
+  "Closed",
+  "Open",
+].entries())
+  records15 = updateWatches(
+    records15,
+    shot15(i + 1, state),
+    time15 + (i + 1) * interval,
+  );
+assert.equal(records15[1], manual);
+assert.equal(notices([records15[0]], time15 + 6 * interval).length, 2);
+assert.equal(
+  updateWatches(records15, undefined, time15 + 7 * interval)[0].failures,
+  1,
+);
+assert.equal(
+  updateWatches([{ ...watch15, watch: false }], shot15(1), time15 + interval)[0]
+    .history.length,
+  1,
+);
+assert.throws(() => decodeBulletin(shot15(1), time15 + 4 * interval));
+assert.throws(() =>
+  decodeBulletin(
+    {
+      ...shot15(1),
+      events: [{ ...open15, source: "https://example.org/c/x/y" }],
+    },
+    time15 + interval,
+  ),
+);
+assert.deepEqual(
+  await loadPublic(
+    () => time15,
+    new AbortController().signal,
+    async (u, o) => {
+      assert.equal(u, "/api/v1/events");
+      assert.equal(o.credentials, "omit");
+      assert.equal(o.redirect, "error");
+      return Response.json(shot15(0));
+    },
+  ),
+  shot15(0),
+);
+await handler15(
+  { url: "/api/v1/events?target=anything", method: "GET" },
+  {
+    status(code) {
+      assert.equal(code, 400);
+      return this;
+    },
+    json() {},
+  },
+);
+console.log(
+  "Public source boundaries, conservative benefits, refresh, failure and reopening passed",
+);
+
+const unknown15 = draftPublic(
+  { ...open15, state: "Unknown" },
+  time15,
+  "unknown",
+);
+assert.equal(
+  notices(
+    updateWatches([unknown15], shot15(1), time15 + interval),
+    time15 + interval,
+  ).length,
+  0,
+);

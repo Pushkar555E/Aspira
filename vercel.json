@@ -1,4 +1,5 @@
 {
+  "functions": { "api/v1/events.js": { "maxDuration": 60 } },
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
