@@ -1,3 +1,4 @@
+import { personal, words } from "./learner";
 import { useState, useRef, useEffect } from "react";
 import { BookOpen, Download, Plus, Trash2 } from "lucide-react";
 import {
@@ -34,6 +35,7 @@ type Props = {
 };
 export function Study({ plan, clock, commit, show, saving }: Props) {
   const settings = plan.settings ?? base;
+  const profile = personal(settings);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [first, setFirst] = useState(clock().day);
@@ -171,6 +173,10 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
           {open ? "Collapse" : rows.length ? "Resume draft" : "Plan semester"}
         </button>
       </div>
+      {profile?.classes.length ? (
+        <small>Profile · Weekly class times are reserved.</small>
+      ) : null}
+      {profile?.habits && <p>Study habits · {profile.habits}</p>}
       {!open && (
         <p>
           Review a syllabus or enter topics, then reserve time for revision.
@@ -273,6 +279,26 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
                 </small>
               </label>
               <div>
+                {profile?.weak && (
+                  <button
+                    className="selected"
+                    type="button"
+                    onClick={() =>
+                      setManual(
+                        [
+                          ...new Set(
+                            [
+                              ...manual.split("\n"),
+                              ...words(profile.weak),
+                            ].filter(Boolean),
+                          ),
+                        ].join("\n"),
+                      )
+                    }
+                  >
+                    Use profile subjects
+                  </button>
+                )}
                 <label>
                   Manual topics
                   <textarea

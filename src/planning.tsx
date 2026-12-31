@@ -91,10 +91,12 @@ export function Goals({
   );
 }
 export function GoalForm({
+  suggestion,
   goal,
   save,
   remove,
 }: {
+  suggestion?: string;
   goal?: Goal;
   save: (g: Goal) => void;
   remove: () => void;
@@ -122,7 +124,7 @@ export function GoalForm({
           name="title"
           required
           maxLength={100}
-          defaultValue={goal?.title}
+          defaultValue={goal?.title ?? suggestion}
         />
       </label>
       <label>

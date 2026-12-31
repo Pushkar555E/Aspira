@@ -1,3 +1,5 @@
+import { ProfilePanel } from "./ProfilePanel";
+import { personal, classesOn, duringClass, type Learner } from "./learner";
 import { ModulePanel, Rewards } from "./ModulePanel";
 import { enabled, initialModules } from "./modules";
 import { AlertPanel } from "./AlertPanel";
@@ -122,6 +124,10 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     demo = space === "demo";
   const [plan, setPlan] = useState(initial);
   const settings = plan.settings ?? base;
+  const learner = personal(settings);
+  const [intro, setIntro] = useState<"home" | "guide" | "form">("home");
+  const [suggestion, setSuggestion] = useState<string>();
+  const [dismiss, setDismiss] = useState(false);
   const [chatVersion, setChatVersion] = useState(0);
   const [goal, setGoal] = useState<Goal>();
   const [link, setLink] = useState<string>();
@@ -157,6 +163,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
   const view = enabled(modules, routeView) ? routeView : "Modules";
   const [query, setQuery] = useState("");
   function go(v: View) {
+    setIntro("home");
     location.hash = v.toLowerCase();
     setView(v);
     setFilter("All");
@@ -219,7 +226,12 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
     nextSettings: Settings = settings,
     restored?: Plan,
     preferenceOnly:
-      false | "assistant" | "listings" | "alerts" | "modules" = false,
+      | false
+      | "assistant"
+      | "listings"
+      | "alerts"
+      | "modules"
+      | "learner" = false,
   ) {
     if (pendingWrite.current) return false;
     pendingWrite.current = true;
@@ -320,7 +332,17 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
       "listings",
     );
   }
+  async function saveLearner(value?: Learner) {
+    return commit(
+      plan.tasks,
+      value ? "Profile saved" : "Profile deleted",
+      { ...settings, learner: value },
+      undefined,
+      "learner",
+    );
+  }
   function editGoal(g?: Goal) {
+    setSuggestion(undefined);
     setGoal(g);
     setModal("goal");
   }
@@ -601,6 +623,126 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               )}
             </div>
           </section>
+
+          {view === "Today" && !settings.learner && !dismiss && (
+            <section className="card setup-banner">
+              <div>
+                <strong>
+                  {demo
+                    ? "Ready to plan your own week?"
+                    : "Plan around your week"}
+                </strong>
+                <small>
+                  {demo
+                    ? "Explore the demo or switch to My workspace for personal setup."
+                    : "Tell Aspira about your goals, college hours and event preferences. Optional and saved locally."}
+                </small>
+              </div>
+              <div className="event-actions">
+                {demo ? (
+                  <button
+                    className="selected"
+                    disabled={saving}
+                    onClick={() => switchTo("personal")}
+                  >
+                    Open My workspace
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        go("Profile");
+                        setIntro("guide");
+                      }}
+                    >
+                      Guided setup
+                    </button>
+                    <button
+                      className="selected"
+                      onClick={() => {
+                        go("Profile");
+                        setIntro("form");
+                      }}
+                    >
+                      Use a form
+                    </button>
+                  </>
+                )}
+                <button onClick={() => setDismiss(true)}>Skip for now</button>
+              </div>
+            </section>
+          )}
+          {view === "Today" && settings.learner && (
+            <section className="card setup-banner">
+              <div>
+                <strong>
+                  {learner
+                    ? learner.name
+                      ? "Hello, " + learner.name
+                      : "Your focus"
+                    : "Profile paused"}
+                </strong>
+                <small>
+                  {learner?.priority ||
+                    learner?.ambition ||
+                    learner?.wishes ||
+                    "Manage your profile in this workspace."}
+                </small>
+              </div>
+              <button className="selected" onClick={() => go("Profile")}>
+                View profile
+              </button>
+            </section>
+          )}
+          {view === "Profile" && (
+            <ProfilePanel
+              value={settings.learner}
+              space={space}
+              save={saveLearner}
+              saving={saving}
+              modules={modules}
+              revision={plan.rev}
+              go={go}
+              initialMode={intro}
+              goal={(title) => {
+                editGoal();
+                setSuggestion(title);
+              }}
+              backup={() => setModal("backup")}
+            />
+          )}
+          {view === "Memory" && (
+            <section className="card setup-banner">
+              <span>
+                Personal goals and college hours have separate controls.
+              </span>
+              <button className="selected" onClick={() => go("Profile")}>
+                Manage profile
+              </button>
+            </section>
+          )}
+          {agenda && !all && classesOn(settings, day).length > 0 && (
+            <section className="card setup-banner">
+              <div>
+                <strong>
+                  College ·{" "}
+                  {classesOn(settings, day)
+                    .map((b) => clock(b.start) + "–" + clock(b.end))
+                    .join(", ")}
+                </strong>
+                <small>
+                  Reserved in suggestions ·{" "}
+                  {
+                    daily.filter((t) => !t.done && duringClass(settings, t))
+                      .length
+                  }{" "}
+                  overlapping tasks
+                </small>
+              </div>
+              <button onClick={() => go("Profile")}>Review timetable</button>
+            </section>
+          )}
           {view === "Calendar" && (
             <div className="week">
               {Array.from({ length: 7 }, (_, i) => {
@@ -716,6 +858,11 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
           )}
           {view === "Discover" && (
             <Discover
+              key={JSON.stringify([
+                learner?.city,
+                learner?.budget,
+                learner?.paused,
+              ])}
               plan={plan}
               now={checkedAt}
               clock={Date.now}
@@ -1013,7 +1160,12 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             </button>
           </div>
           {modal === "goal" ? (
-            <GoalForm goal={goal} save={saveGoal} remove={removeGoal} />
+            <GoalForm
+              suggestion={suggestion}
+              goal={goal}
+              save={saveGoal}
+              remove={removeGoal}
+            />
           ) : modal === "capacity" ? (
             <Limits
               s={settings}
@@ -1051,10 +1203,10 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
               </p>
               <p>
                 Stored in this browser only. Clearing site data can erase all
-                workspaces. JSON includes event listings, organizer links,
-                module settings, preferences, reminders, undo history and any
-                PDF names, fingerprints and page references. Original PDFs stay
-                separate. Keep it private.
+                workspaces. JSON includes personal profiles, class times, event
+                listings, organizer links, module settings, preferences,
+                reminders, undo history and any PDF names, fingerprints and page
+                references. Original PDFs stay separate. Keep it private.
               </p>
               <button
                 className="primary"
@@ -1112,7 +1264,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                             backup.plan.tasks.length +
                             " tasks and " +
                             (backup.plan.settings?.goals.length ?? 0) +
-                            " goals? This also replaces event listings, capacity, modules, alerts and assistant preferences.",
+                            " goals? This also replaces the profile, event listings, capacity, modules, alerts and assistant preferences.",
                         )
                       ) {
                         if (

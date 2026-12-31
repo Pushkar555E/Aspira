@@ -1,3 +1,4 @@
+import { duringClass, type Learner } from "./learner.ts";
 import type { Modules } from "./modules";
 import type { Alerts } from "./alerts";
 import type { Listing } from "./discovery";
@@ -29,6 +30,7 @@ export type Settings = {
   goals: Goal[];
   assistant?: Preferences;
   modules?: Modules;
+  learner?: Learner;
   alerts?: Alerts;
   listings?: Listing[];
   limit: number;
@@ -78,6 +80,7 @@ export function propose(
   ) {
     const candidate = { ...a, start, end: start + length };
     if (
+      !duringClass(settings, candidate) &&
       ordered(candidate, tasks) &&
       !tasks.some(
         (t) =>
@@ -209,6 +212,7 @@ export function catchUp(plan: Plan, day: string, now: Clock) {
       ) {
         const candidate = { ...task, date: day, start, end: start + length };
         if (
+          duringClass(s, candidate) ||
           !ordered(candidate, constraints) ||
           others.some(
             (t) =>

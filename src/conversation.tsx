@@ -51,7 +51,15 @@ export function Conversation({
   const hi = prefs.language === "Hindi";
   const examples =
     mode === "Study"
-      ? ["Show my day", "What's next?", "I have 30 minutes today", "Help"]
+      ? [
+          "Show my day",
+          "What's next?",
+          "I have 30 minutes today",
+          ...(plan.settings?.learner && !plan.settings.learner.paused
+            ? ["Plan my focus"]
+            : []),
+          "Help",
+        ]
       : ["Show events", "Find events about cloud", "Help"];
   const name = prefs.name;
   useEffect(() => {

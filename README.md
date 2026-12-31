@@ -27,6 +27,7 @@ Switch to **My workspace** when you want to start your own plan.
 
 | Tool | What you can do |
 | --- | --- |
+| **Profile** | Use guided questions or a form to save goals, class hours and event preferences. Try `Plan my focus` in Assistant to preview a study slot. |
 | **Today & Calendar** | See your remaining workload, spot overlaps, and preview changes around fixed commitments. |
 | **Study** | Import a text-based syllabus PDF or enter topics manually. Reserve revision time and see how many minutes fall outside your available study hours. |
 | **Goals** | Break goals into milestones, set prerequisites, and reschedule missed work without moving completed tasks. |

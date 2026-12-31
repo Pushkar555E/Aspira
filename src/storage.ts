@@ -1,3 +1,4 @@
+import { validLearner } from "./learner.ts";
 import { validModules } from "./modules.ts";
 import { validAlerts } from "./alerts.ts";
 import { validCatalogue } from "./discovery.ts";
@@ -55,6 +56,7 @@ function validSchedule(tasks: Task[], s: Settings = base) {
     typeof v === "string" && !!v.trim() && v.length <= 100;
   if (
     !s ||
+    (s.learner !== undefined && !validLearner(s.learner)) ||
     (s.modules !== undefined && !validModules(s.modules)) ||
     (s.alerts !== undefined && !validAlerts(s.alerts)) ||
     (s.listings !== undefined && !validCatalogue(s.listings)) ||
@@ -119,7 +121,7 @@ function validProfile(p: Profile) {
   );
 }
 export function archive(profile: Profile, plan: Plan) {
-  return { version: 9, space: profile.id, name: profile.name, plan };
+  return { version: 10, space: profile.id, name: profile.name, plan };
 }
 export function parseBackup(text: string) {
   const data = JSON.parse(text);
@@ -137,7 +139,8 @@ export function parseBackup(text: string) {
       data.version !== 6 &&
       data.version !== 7 &&
       data.version !== 8 &&
-      data.version !== 9) ||
+      data.version !== 9 &&
+      data.version !== 10) ||
     !validProfile(profile) ||
     !validPlan(plan)
   )

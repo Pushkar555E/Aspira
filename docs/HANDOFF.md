@@ -1,4 +1,4 @@
-# Aspira v0.11 handoff
+# Aspira v0.12 handoff
 
 ## Run without a cloud account
 
@@ -25,7 +25,7 @@ On other platforms use npm in place of npm.cmd. Open the local address printed b
 
 ## Data and recovery
 
-Version 0.11 keeps database version 5 and backup schema 9. JSON exports contain version, workspace ID (space), name and plan. The plan includes tasks, a revision, optional settings and at most one previous task and settings snapshot. Settings can include goals, module choices, reminders, alert test results, event evidence and assistant preferences. File references can include filenames, page numbers and hashes. PDFs and temporary grants are excluded.
+Version 0.12 keeps database version 5 and writes backup schema 10. JSON exports contain version, workspace ID (space), name and plan. The plan includes tasks, a revision, optional settings and at most one previous task and settings snapshot. Settings can include goals, module choices, reminders, alert test results, event evidence and assistant preferences, plus an optional private learner profile. File references can include filenames, page numbers and hashes. PDFs and temporary grants are excluded.
 
 Export each workspace before moving it. To migrate, restore the matching JSON into a fresh profile, compare task counts, dates and settings, then verify offline reload before retiring the original. Older exports are validated by src/storage.ts. ICS is a calendar exchange format and CSV is a one-way task import. Neither restores a full workspace. See [private data guidance](../SECURITY.md).
 

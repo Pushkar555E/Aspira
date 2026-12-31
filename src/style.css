@@ -1566,3 +1566,127 @@ header button[aria-label="Inbox"] {
   line-height: 1.6;
   font-size: 14px;
 }
+
+.setup-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 16px 22px;
+  border-left: 4px solid var(--brand);
+  overflow-wrap: anywhere;
+}
+.setup-banner small,
+.learner small {
+  display: block;
+  color: var(--sub);
+  margin-top: 5px;
+  font-weight: 400;
+}
+.learner {
+  max-width: 850px;
+}
+.learner h3 {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 24px;
+}
+.learner textarea,
+.learner input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.learner label {
+  min-width: 0;
+  margin: 9px 0;
+}
+.learner .fixed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.learner input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--brand);
+}
+.profile-question {
+  background: var(--pale);
+  padding: 16px;
+  border-radius: 14px 14px 14px 3px;
+}
+.profile-question strong {
+  color: var(--brand);
+}
+.profile-fields,
+.profile-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 8px 20px;
+}
+.profile-summary div {
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 12px;
+  min-width: 0;
+}
+.profile-summary dt {
+  font-size: 13px;
+  color: var(--sub);
+}
+.profile-summary dd {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.learner .event-actions {
+  margin-block: 12px;
+}
+.profile-days {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.learner .weekly-class {
+  background: var(--bg);
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.learner legend {
+  font-weight: 600;
+}
+.profile-note {
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.learner button,
+.setup-banner button {
+  white-space: normal;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .setup-banner {
+    padding: 13px;
+    gap: 8px;
+  }
+  .profile-fields,
+  .profile-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .learner .event-actions button,
+  .setup-banner .event-actions button {
+    min-width: min(135px, 100%);
+  }
+}

@@ -1,3 +1,4 @@
+import { personal, words, duringClass } from "./learner.ts";
 import { expired, eventBlock, statusLabel, localInstant } from "./discovery.ts";
 import {
   base,
@@ -63,6 +64,7 @@ function fits(task: Task, tasks: Task[], plan: Plan, now: Clock) {
   if (
     task.date < now.day ||
     (task.date === now.day && task.start < now.minute) ||
+    duringClass(s, task) ||
     task.start < s.start ||
     task.end > s.end ||
     late(task, s) ||
@@ -182,6 +184,7 @@ export function respond(
     mode === "Study"
       ? [
           "Show my day",
+          "Plan my focus",
           "What's next",
           "Find Queues",
           "Add Reading tomorrow at 9 AM for 30 minutes",
@@ -293,6 +296,52 @@ export function respond(
         ),
     );
     return result;
+  }
+  if (/^plan my focus$/i.test(q)) {
+    const profile = personal(plan.settings);
+    const subject = words(profile?.weak)[0];
+    const title = (subject || profile?.priority || profile?.ambition)
+      ?.trim()
+      .slice(0, 100);
+    if (!title)
+      return {
+        text: "Add a subject or goal in More → Profile and enable personalization first.",
+      };
+    const s = plan.settings ?? base,
+      length = p.minutes ?? 30;
+    for (let i = 0; i < 7; i++) {
+      const date = offset(now.day, i);
+      const begin =
+        i === 0
+          ? Math.max(s.start, Math.ceil((now.minute + 1) / 15) * 15)
+          : s.start;
+      for (let start = begin; start + length <= s.end; start += 15) {
+        const t: Task = {
+          id: newId,
+          title,
+          date,
+          start,
+          end: start + length,
+          done: false,
+          locked: false,
+          kind: "Study",
+        };
+        if (fits(t, all, plan, now))
+          return {
+            text:
+              "First available " +
+              length +
+              " minutes for your " +
+              (subject ? "first practice subject" : "profile goal") +
+              ". Checked classes, calendar and capacity.",
+            items: [describe(t)],
+            next: [...plan.tasks, t],
+          };
+      }
+    }
+    return {
+      text: "No free slot for that focus in the next seven days. Review class times and capacity.",
+    };
   }
   const selected = all.filter((t) => t.date === day);
   const find = /^find (.+)$/i.exec(q);
@@ -425,6 +474,10 @@ export function respond(
       start,
       end: start + length,
     };
+    if (duringClass(plan.settings ?? base, next))
+      return {
+        text: "That overlaps your college timetable. Choose another time or review More → Profile.",
+      };
     if (!fits(next, plan.tasks, plan, now))
       return {
         text: "That time is unavailable. Check the calendar window, capacity, travel, other blocks, prerequisites and deadline.",

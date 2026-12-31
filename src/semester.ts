@@ -1,3 +1,4 @@
+import { classesOn } from "./learner.ts";
 import { base, workload, type Plan, type Task, type Clock } from "./plan.ts";
 import { validDay } from "./storage.ts";
 
@@ -74,7 +75,9 @@ export function schedule(plan: Plan, term: Term, now: Clock) {
         left -= length;
       }
     };
-    for (const t of existing) {
+    for (const t of [...existing, ...classesOn(s, date)].sort(
+      (a, b) => a.start - b.start,
+    )) {
       gap(t.start);
       cursor = Math.max(cursor, t.end + (t.kind === "Event" ? 60 : 0));
     }

@@ -2,6 +2,7 @@ import { About } from "./About";
 import { StorageReview } from "./StorageReview";
 import { enabled, type Modules } from "./modules";
 import {
+  UserRound,
   House,
   Bot,
   CalendarDays,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 
 const icons = {
+  Profile: UserRound,
   Today: House,
   Assistant: Bot,
   Calendar: CalendarDays,
@@ -55,6 +57,7 @@ const secondary: View[] = [
   "Analytics",
   "Modules",
   "Automations",
+  "Profile",
   "Memory",
   "Settings",
 ];
@@ -139,6 +142,7 @@ export function Panel({
             Choose light, dark or system in the top bar. Tasks stay in this
             browser profile. Clearing site data can erase them.
           </p>
+          <button onClick={() => go("Profile")}>Personal profile</button>
           <button onClick={() => go("Memory")}>Assistant preferences</button>
           <button className="primary" onClick={backup}>
             Manage backup

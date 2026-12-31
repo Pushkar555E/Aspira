@@ -69,6 +69,17 @@ No organizer feed is enabled and there is no background monitoring, external del
 
 With Chrome and playwright-core available, run node discovery-check.cjs after building to exercise the offline workflow.
 
+## Personal profile
+
+In **My workspace**, start from Today or **More → Profile**. Choose **Guided setup** for one question at a time or **Use a form** to see the fields together. All answers are optional. Skipping a guided question keeps the saved answer. Clear a field in the form to remove it. Review and save before leaving. The questions run locally and use fixed prompts.
+
+- Save a preferred name, wishes, ambition, current goal, strengths, study habits and subjects to practise. Separate subjects and event keywords with commas or new lines. **Draft a goal** opens an editable proposal. In Study, **Use profile subjects** adds topics to the semester draft.
+- Enter weekly class blocks with weekdays and local start and end times. Scheduling suggestions avoid these blocks. Existing tasks stay put and overlaps are flagged. In Assistant, **Plan my focus** previews a free slot for the first practice subject or a goal. Confirm to create a task.
+- Discover uses your city and a ₹0 budget as defaults. For higher budgets check the organizer's price manually. Interests match listing titles and preferred perks match current offers. Topics to avoid reduce recommendations. Written wishes are notes. Aspira does not infer merchandise availability or fetch live listings.
+- **Pause profile** suspends personalization including class blocks. **Delete profile** removes the answers from the workspace and its undo state. Tasks and goals already created, assistant preferences and downloaded files remain separate. Anyone with access to the browser profile may see answers. Keep exports private.
+
+Version 10 workspace backups include the profile, even when paused. **Export profile** downloads just the answers for inspection. Use a full workspace backup for restore. With Chrome and playwright-core available, run **node profile-check.cjs** after building to check setup and isolation.
+
 ## Assistant and memory
 
 Open **Assistant** and choose Study or Discover. Type **Help** to see examples. English commands use local rules, with no AI service, account, model key or internet connection. Chat keeps the last ten exchanges in the tab. Reload, clear chat, switch workspaces or save the Memory form to discard the conversation. JSON backups omit chat history.
@@ -117,7 +128,7 @@ Before upgrading, export important workspaces when possible. Close old tabs and 
 
 Use **+ New workspace** in the selector for a separate plan. Workspaces share the browser profile and theme. They do not protect against another person using that profile. Use separate browser profiles for privacy. Export each workspace separately. Keep the JSON private because it can include deleted tasks in undo history.
 
-Restore accepts v0.1/v0.2 task exports and version 3 through 9 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
+Restore accepts v0.1/v0.2 task exports and version 3 through 10 backups up to 50 MB. Select the matching workspace. A missing custom workspace can be recreated after confirmation. When replacing an existing plan, undo returns to the pre-restore tasks. Clear tasks is reversible until the next edit and does not erase older local copies. If a plan fails validation, save the original for inspection and restore a valid backup. If storage is unavailable, retry after checking permissions and free space. Browser storage can be lost, so keep external copies.
 
 ## Navigation
 

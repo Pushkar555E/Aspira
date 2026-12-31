@@ -31,7 +31,7 @@ assert.deepEqual(parse({ space: "personal", plan: { tasks } }).plan, {
   rev: 0,
   tasks,
 });
-assert.throws(() => parse({ ...current, version: 10 }));
+assert.throws(() => parse({ ...current, version: 11 }));
 assert.throws(() => parse({ ...current, space: "unknown" }));
 assert.throws(() =>
   parse({ ...current, plan: { ...original, previous: [{}] } }),
@@ -729,4 +729,104 @@ assert.throws(
       localIcs.replace("VERSION:2.0", "VERSION:2.0\r\nMETHOD:CANCEL"),
     ),
   /cancellations/,
+);
+import { validLearner, duringClass, personal, reasons } from "./src/learner.ts";
+const learner = {
+  name: "Demo",
+  weak: "Maths, Networks",
+  city: "Kolkata",
+  budget: 0,
+  interests: "cloud, frontend",
+  perks: ["Food", "Merchandise"],
+  classes: [{ days: [5], start: "08:00", end: "16:00" }],
+  paused: false,
+};
+const learnerPlan = { rev: 0, settings: { ...base, learner }, tasks: [] };
+assert(validLearner(learner));
+for (const invalid of [
+  { budget: -1 },
+  { budget: 1.4 },
+  { classes: [{ days: [], start: "10:00", end: "16:00" }] },
+  { classes: [{ days: [0], start: "11:00", end: "10:00" }] },
+  { perks: ["invented"] },
+  { interests: 42 },
+  { name: "" },
+  { accessKey: "invalid" },
+])
+  assert(!validLearner({ ...learner, ...invalid }));
+assert.deepEqual(parse(archive(defaults[1], learnerPlan)).plan, learnerPlan);
+assert.deepEqual(
+  parse({ ...archive(defaults[1], modulePlan), version: 9 }).plan,
+  modulePlan,
+);
+assert(
+  !validPlan({
+    ...learnerPlan,
+    previous: [],
+    previousSettings: { ...base, learner: { ...learner, paused: 1 } },
+  }),
+);
+const classBlock = { date: assistantDay, start: 540, end: 600 };
+assert(duringClass(learnerPlan.settings, classBlock));
+assert(
+  !duringClass(learnerPlan.settings, { ...classBlock, date: "2027-01-09" }),
+);
+assert(
+  !duringClass(learnerPlan.settings, { ...classBlock, start: 960, end: 990 }),
+);
+assert(!personal({ ...base, learner: { ...learner, paused: true } }));
+const focus = respond(
+  "Plan my focus",
+  "Study",
+  learnerPlan,
+  assistantDay,
+  assistantClock,
+  "math",
+);
+assert.equal(focus.next[0].start, 960);
+assert.equal(focus.next[0].title, "Maths");
+assert(
+  !respond(
+    "Add Study today at 9 AM",
+    "Study",
+    learnerPlan,
+    assistantDay,
+    assistantClock,
+    "other",
+  ).next,
+);
+assert.equal(
+  schedule(
+    learnerPlan,
+    {
+      title: "Class",
+      first: assistantDay,
+      exam: "2027-01-09",
+      days: [5],
+      topics: [{ title: "Review", minutes: 45 }],
+      reserve: 0,
+      ordered: false,
+    },
+    assistantClock,
+  ).blocks[0].start,
+  960,
+);
+assert.equal(
+  propose(tasks, a, b, {
+    ...base,
+    learner: {
+      ...learner,
+      classes: [{ days: [5], start: "20:00", end: "22:00" }],
+    },
+  }),
+  null,
+);
+assert.deepEqual(reasons(announced, learner), [
+  "Title · cloud",
+  "Food offered",
+]);
+assert.deepEqual(reasons(announced, { ...learner, avoid: "builders" }), []);
+assert.deepEqual(reasons(announced, { ...learner, paused: true }), []);
+console.log(
+  "Profile validation, class boundaries, personal focus, perks, pause and v9 restore passed",
 );

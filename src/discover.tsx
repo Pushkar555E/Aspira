@@ -1,3 +1,4 @@
+import { personal, reasons, duringClass, words } from "./learner";
 import { feedFor, refresh } from "./organizer";
 import { useState } from "react";
 import {
@@ -305,11 +306,12 @@ export function Discover({
   schedule,
 }: { add: () => void; schedule: (task: Task) => Promise<void> } & Props) {
   const rows = plan.settings?.listings ?? [];
+  const profile = personal(plan.settings);
   const interest = active(plan.settings?.assistant ?? defaults).interest ?? "";
   const [checking, setChecking] = useState(false);
-  const [city, setCity] = useState(""),
+  const [city, setCity] = useState(profile?.city?.trim() ?? ""),
     [search, setSearch] = useState(""),
-    [free, setFree] = useState(false);
+    [free, setFree] = useState(profile?.budget === 0);
   const [view, setView] = useState("Upcoming");
   const [edit, setEdit] = useState<{ id?: string; rev: number }>();
   const [preview, setPreview] = useState<{ id: string; rev: number }>();
@@ -320,11 +322,26 @@ export function Discover({
         : !expired(e, now) && (view !== "Watching" || e.watch),
     )
     .filter((e) => e.title.toLowerCase().includes(search.trim().toLowerCase()))
-    .map((e) => ({ e, ...match(e, city, free, interest) }))
+    .map((e) => {
+      const matchInfo = match(e, city, free, interest);
+      const why = reasons(e, profile);
+      const avoid = words(profile?.avoid).some((k) =>
+        e.title.toLowerCase().includes(k.toLowerCase()),
+      );
+      return {
+        e,
+        ...matchInfo,
+        preferred: matchInfo.preferred && !avoid,
+        why,
+        avoid,
+      };
+    })
     .filter((x) => x.eligible || x.review)
     .sort(
       (a, b) =>
         Number(a.review) - Number(b.review) ||
+        Number(a.avoid) - Number(b.avoid) ||
+        b.why.length - a.why.length ||
         Number(b.preferred) - Number(a.preferred) ||
         localInstant(a.e.date, a.e.start) - localInstant(b.e.date, b.e.start),
     );
@@ -396,8 +413,10 @@ export function Discover({
                 const seed = examples(localDate(at).slice(0, 10), at).filter(
                   (x) => !rows.some((y) => identity(x) === identity(y)),
                 );
-                if (await save([...rows, ...seed], "Sample events loaded"))
-                  clear();
+                if (await save([...rows, ...seed], "Sample events loaded")) {
+                  setSearch("");
+                  setView("Upcoming");
+                }
               }
             }}
           >
@@ -446,6 +465,18 @@ export function Discover({
         </strong>
         {interest && <small>Prioritizing “{interest}” from Memory</small>}
       </div>
+      {profile && (
+        <p className="profile-note">
+          Profile · {profile.city ? "Default city " + profile.city + " · " : ""}
+          {profile.budget === 0
+            ? "Free by default · "
+            : profile.budget !== undefined
+              ? "Budget ₹" + profile.budget + " · Check exact fees manually · "
+              : ""}
+          Title and current benefit matches rank first. Reset clears filters for
+          this visit.
+        </p>
+      )}
       {!visible.length && (
         <div className="card empty">
           <h2>
@@ -460,7 +491,7 @@ export function Discover({
           </p>
         </div>
       )}
-      {visible.map(({ e, review, preferred }) => {
+      {visible.map(({ e, review, preferred, why, avoid }) => {
         const past = expired(e, now),
           block = eventBlock(e);
         const feed = feedFor(e);
@@ -512,6 +543,13 @@ export function Discover({
               <strong>{fee === "Unknown" ? "Fee needs review" : fee}</strong>
               <span>Eligibility · {e.evidence.Eligibility.value}</span>
               {preferred && <small>Title matches “{interest}”</small>}
+              {why.length > 0 && (
+                <small>Profile match · {why.join(" · ")}</small>
+              )}
+              {avoid && <small>Lower priority · Topic to avoid</small>}
+              {plan.settings && duringClass(plan.settings, e) && (
+                <strong>Overlaps college hours</strong>
+              )}
               {review && <strong>Excluded from free matches</strong>}
             </div>
             <Source event={e} />

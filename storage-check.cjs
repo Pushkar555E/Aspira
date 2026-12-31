@@ -67,7 +67,7 @@ async function run() {
       legacy,
     );
     const original = await backup(p);
-    assert.equal(original.version, 9);
+    assert.equal(original.version, 10);
     for (const bad of [
       {},
       { ...original, version: 99 },
