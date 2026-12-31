@@ -1779,3 +1779,27 @@ header button[aria-label="Inbox"] {
 .public-result .event-facts {
   margin: 12px 0;
 }
+
+.monitor summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 12px;
+}
+.monitor details {
+  border-block: 1px solid var(--line);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+}
+.monitor a {
+  color: var(--brand);
+  overflow-wrap: anywhere;
+}
+.monitor [role="status"]:not(:empty) {
+  margin: 12px 0;
+}
+.monitor .event-actions {
+  margin-top: 10px;
+}
+.monitor h3 {
+  margin-top: 16px;
+}

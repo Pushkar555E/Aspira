@@ -43,7 +43,10 @@ export function decodeFeed(json: unknown): Check {
     throw Error("Incomplete observation");
   return { state: data.state, facts: data.facts };
 }
-async function bounded(response: Response): Promise<unknown> {
+export async function bounded(
+  response: Response,
+  limit = 65536,
+): Promise<unknown> {
   if (
     !response.headers
       .get("Content-Type")
@@ -61,7 +64,7 @@ async function bounded(response: Response): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 65536) throw Error("Feed too large");
+      if (size > limit) throw Error("Feed too large");
       text += decoder.decode(value, { stream: true });
     }
     return JSON.parse(text + decoder.decode());

@@ -53,6 +53,11 @@ self.addEventListener("message",event=>{
  if(event.data!=="check-shell" || !event.ports[0])return;
  event.waitUntil(caches.open(cacheName).then(cache=>cache.keys()).then(keys=>event.ports[0].postMessage(files.every(file=>keys.some(k=>k.url===file)))).catch(()=>event.ports[0].postMessage(false)));
 });
+self.addEventListener("notificationclick",event=>{
+ if(event.notification.tag!=="aspira-public")return;
+ event.notification.close();
+ event.waitUntil(self.clients.openWindow(new URL("./#discover",self.registration.scope).href));
+});
 self.addEventListener("fetch", event=>{
   const req=event.request;
   const url = new URL(req.url);

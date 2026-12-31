@@ -63,12 +63,12 @@ const { chromium } = require("playwright-core"),
     const check = async () => {
       await click("Check live events");
       await p
-        .locator(".public-events [role=status]")
+        .locator(".public-events:not(.monitor) [role=status]")
         .filter({ hasText: /Source checked|Could not verify/ })
         .waitFor();
     };
     await check();
-    console.log((await p.locator(".public-events").innerText()).slice(-540));
+    console.log((await p.locator(".public-events:not(.monitor)").innerText()).slice(-540));
     assert((await p.locator(".public-result").count()) > 0);
     await p.setViewportSize({ width: 320, height: 820 });
     assert(

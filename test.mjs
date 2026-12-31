@@ -1097,3 +1097,46 @@ assert.equal(
 console.log(
   "Public monitor baseline, deduplication, failures, reopening and reminders passed",
 );
+
+import { rss, publicReport } from "./api/v1/updates.js";
+import { matchingChanges, localListing } from "./src/bulletin.ts";
+const alert16 = publicReport(report16, t16 + 25 * 3600000);
+assert.equal(alert16.events.length, 1);
+assert.equal(
+  matchingChanges(alert16, "online", "public", t16 + 25 * 3600000).length,
+  1,
+);
+assert.equal(
+  matchingChanges(alert16, "delhi", "", t16 + 25 * 3600000).length,
+  0,
+);
+assert.equal(
+  matchingChanges(alert16, "", "", t16 + 52 * 3600000).some(
+    (x) => x.name === "hack",
+  ),
+  false,
+);
+assert.equal(
+  localListing(
+    { ...alert16.events[0], end: alert16.events[0].end + 86400000 },
+    t16,
+  ),
+  undefined,
+);
+const special16 = rss({
+  ...alert16,
+  changes: [{ ...alert16.changes[0], title: "A & B <script>" }],
+});
+assert(special16.includes("A &amp; B &lt;script&gt;"));
+assert(!special16.includes("<script>"));
+assert.equal(
+  publicReport(
+    {
+      ...report16,
+      changes: [{ ...report16.changes[0], source: "javascript:alert(1)" }],
+    },
+    t16 + 25 * 3600000,
+  ).changes.length,
+  0,
+);
+console.log("RSS escaping, source links, report filtering and expiry passed");

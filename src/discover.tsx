@@ -1,3 +1,4 @@
+import { BackgroundEvents } from "./BackgroundEvents";
 import { PublicEvents } from "./PublicEvents";
 import { personal, reasons, duringClass, words } from "./learner";
 import { connected, feedFor, refresh } from "./organizer";
@@ -395,8 +396,8 @@ export function Discover({
           </button>
         </div>
         <p>
-          Watch public listings or record your own checks. No automatic signups
-          or checks while the app is closed.
+          The public monitor checks events hourly. Your saved watches stay on
+          this device. No automatic signups.
         </p>
         <div className="event-actions">
           <button
@@ -481,6 +482,19 @@ export function Discover({
           Title and current benefit matches rank first. Reset clears filters for
           this visit.
         </p>
+      )}
+      {view === "Upcoming" && location.protocol !== "file:" && (
+        <BackgroundEvents
+          rows={rows}
+          clock={clock}
+          city={city}
+          search={search}
+          free={free}
+          interest={interest}
+          save={save}
+          saving={saving}
+          quiet={plan.settings?.alerts?.quiet}
+        />
       )}
       {view === "Upcoming" && (
         <PublicEvents
