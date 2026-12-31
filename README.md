@@ -32,10 +32,11 @@ Switch to **My workspace** when you want to start your own plan.
 | **Study** | Import a text-based syllabus PDF or enter topics manually. Reserve revision time and see how many minutes fall outside your available study hours. |
 | **Goals** | Break goals into milestones, set prerequisites, and reschedule missed work without moving completed tasks. |
 | **Assistant** | Use on-device commands like `Add Reading tomorrow at 9 AM for 45 minutes`. Review the proposed change before applying it. |
+| **Local AI** | Explore a goal, answer follow-up questions and preview a study block before adding it. Profile context is optional for each chat. |
 | **Discover & Inbox** | Track organizer pages manually, filter by city and fee, and see registration changes you record. Set deadline reminders and quiet hours. |
 | **Import & export** | Preview supported CSV, XLSX, Markdown, ICS and chat JSON files. Check duplicates and overlaps, export calendar blocks, or back up a workspace as JSON. |
 
-The assistant uses local rules. Discover includes fictional examples for testing. The hosted app does not monitor websites in the background, register you for events, or sync your data across devices.
+The assistant defaults to offline commands. **Assistant → Local AI** offers optional English conversation on [compatible desktop Chrome installations](https://developer.chrome.com/docs/ai/prompt-api). The initial model download can take several GB. No API key is needed. Discover includes fictional examples for testing. The hosted app does not monitor websites in the background, register you for events, or sync your data across devices.
 
 ## Mobile screenshots
 

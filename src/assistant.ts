@@ -307,41 +307,14 @@ export function respond(
       return {
         text: "Add a subject or goal in More → Profile and enable personalization first.",
       };
-    const s = plan.settings ?? base,
-      length = p.minutes ?? 30;
-    for (let i = 0; i < 7; i++) {
-      const date = offset(now.day, i);
-      const begin =
-        i === 0
-          ? Math.max(s.start, Math.ceil((now.minute + 1) / 15) * 15)
-          : s.start;
-      for (let start = begin; start + length <= s.end; start += 15) {
-        const t: Task = {
-          id: newId,
-          title,
-          date,
-          start,
-          end: start + length,
-          done: false,
-          locked: false,
-          kind: "Study",
-        };
-        if (fits(t, all, plan, now))
-          return {
-            text:
-              "First available " +
-              length +
-              " minutes for your " +
-              (subject ? "first practice subject" : "profile goal") +
-              ". Checked classes, calendar and capacity.",
-            items: [describe(t)],
-            next: [...plan.tasks, t],
-          };
-      }
-    }
-    return {
-      text: "No free slot for that focus in the next seven days. Review class times and capacity.",
-    };
+    return focusSlot(
+      plan,
+      now,
+      newId,
+      title,
+      p.minutes ?? 30,
+      subject ? "your first practice subject" : "your profile goal",
+    );
   }
   const selected = all.filter((t) => t.date === day);
   const find = /^find (.+)$/i.exec(q);
@@ -492,5 +465,59 @@ export function respond(
     next: add
       ? [...plan.tasks, next]
       : plan.tasks.map((x) => (x.id === t.id ? next : x)),
+  };
+}
+
+export function focusSlot(
+  plan: Plan,
+  now: Clock,
+  newId: string,
+  title: string,
+  length: number,
+  reason: string,
+): Answer {
+  if (
+    (plan.settings?.modules &&
+      (!plan.settings.modules.Study || !plan.settings.modules.Assistant)) ||
+    !Number.isInteger(length) ||
+    length < 1 ||
+    length > 240 ||
+    !title.trim() ||
+    title.length > 100
+  )
+    return { text: "Check the study module, title and duration." };
+  const s = plan.settings ?? base;
+  for (let i = 0; i < 7; i++) {
+    const date = offset(now.day, i);
+    const begin =
+      i === 0
+        ? Math.max(s.start, Math.ceil((now.minute + 1) / 15) * 15)
+        : s.start;
+    for (let start = begin; start + length <= s.end; start += 15) {
+      const t: Task = {
+        id: newId,
+        title,
+        date,
+        start,
+        end: start + length,
+        done: false,
+        locked: false,
+        kind: "Study",
+      };
+      if (fits(t, plan.tasks, plan, now))
+        return {
+          text:
+            "First available " +
+            length +
+            " minutes for " +
+            reason +
+            ". Checked classes, calendar and capacity.",
+          items: [describe(t)],
+          next: [...plan.tasks, t],
+        };
+    }
+  }
+  return {
+    text: "No free slot for that focus in the next seven days. Review class times and capacity.",
   };
 }

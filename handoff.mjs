@@ -44,6 +44,7 @@ const files = [
   "handoff.mjs",
   "handoff-test.mjs",
   "verify.py",
+  "ai-check.cjs",
   "profile-check.cjs",
   "assistant-check.cjs",
   "discovery-check.cjs",

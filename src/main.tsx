@@ -807,6 +807,7 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
           <div hidden={view !== "Assistant"}>
             {modules.Assistant && (modules.Study || modules.Discover) ? (
               <Conversation
+                visible={view === "Assistant"}
                 key={chatVersion + JSON.stringify(modules)}
                 day={day}
                 plan={plan}

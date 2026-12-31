@@ -830,3 +830,64 @@ assert.deepEqual(reasons(announced, { ...learner, paused: true }), []);
 console.log(
   "Profile validation, class boundaries, personal focus, perks, pause and v9 restore passed",
 );
+
+import { parseSuggestion, allowedContext } from "./src/localAI.ts";
+import { focusSlot } from "./src/assistant.ts";
+const proposal13 = { reply: "Start small", topic: "Maths", minutes: 20 };
+const check13 = (values, mode = "Study") =>
+  parseSuggestion(JSON.stringify({ ...proposal13, ...values }), mode);
+assert.deepEqual(check13({}), proposal13);
+for (const invalid of [
+  { minutes: -30 },
+  { minutes: 241 },
+  { minutes: "20" },
+  { minutes: 1.1 },
+  { topic: " " },
+  { topic: "x\nY" },
+  { topic: "A".repeat(101) },
+  { reply: "" },
+  { action: "delete" },
+  { minutes: 0 },
+])
+  assert.throws(() => check13(invalid));
+assert.throws(() => check13({}, "Discover"));
+assert.throws(() => parseSuggestion("not json", "Study"));
+assert.equal(check13({ topic: "", minutes: 0 }, "Discover").minutes, 0);
+const private13 = {
+  name: "Private",
+  weak: "Maths",
+  city: "Sample",
+  perks: [],
+  classes: [],
+  paused: false,
+};
+assert.equal(
+  allowedContext("Study", { learner: private13 }),
+  '{"subjects":"Maths"}',
+);
+assert.equal(
+  allowedContext("Discover", { learner: private13 }),
+  '{"city":"Sample"}',
+);
+assert.equal(
+  allowedContext("Study", { learner: { ...private13, paused: true } }),
+  "",
+);
+assert.equal(
+  focusSlot(
+    {
+      tasks: [],
+      rev: 0,
+      settings: { modules: { Study: false, Assistant: true } },
+    },
+    { day: "2027-01-08", minute: 300 },
+    "id",
+    "Maths",
+    20,
+    "test",
+  ).next,
+  undefined,
+);
+console.log(
+  "Local AI schema, module boundaries, privacy and paused context passed",
+);

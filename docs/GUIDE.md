@@ -80,6 +80,17 @@ In **My workspace**, start from Today or **More → Profile**. Choose **Guided s
 
 Version 10 workspace backups include the profile, even when paused. **Export profile** downloads just the answers for inspection. Use a full workspace backup for restore. With Chrome and playwright-core available, run **node profile-check.cjs** after building to check setup and isolation.
 
+## Local AI
+
+Open **Assistant**, select **Study** or **Discover**, then **Local AI**. Aspira checks for the browser's [Prompt API](https://developer.chrome.com/docs/ai/prompt-api). It never selects a cloud provider. If unavailable, choose **Back to commands**. The planner works independently.
+
+1. Use compatible desktop Chrome on HTTPS. Check [Chrome's hardware requirements](https://developer.chrome.com/docs/ai/get-started) before downloading. Chrome currently specifies 22 GB of free space and a compatible GPU or CPU configuration. The first model download can use several GB of data. Only approve it on an unmetered connection. Chrome manages the model and can remove it when space runs low.
+2. Review the displayed profile fields. The checkbox starts off for each session. Pausing Profile excludes its answers. Aspira sends only instructions for the chosen mode, the optional displayed context and the current AI conversation to the on-device model. It cannot read your calendar, files or command history. Use English. Check the answers yourself.
+3. In Study try “I'm stuck on derivatives. Can we plan a short practice session?” Answer any follow-up. If the reply suggests a block, choose **Preview study block**. Aspira searches the next seven days locally, checks classes, calendar and capacity and shows the actual time. **Apply change** adds one study task after rechecking the suggestion. Use **Undo last change** on Today to reverse it. Discover offers conversation only. Verify all event information with organizers.
+4. End the AI chat or leave Assistant to discard it. Only the latest ten exchanges are displayed. The model can retain earlier context within the session. AI messages are excluded from backups. Approved tasks remain. A failed or invalid response ends the model session. Offline commands remain available.
+
+After building, run **node ai-check.cjs** with Chrome and playwright-core. It checks native availability, then uses a simulated browser API to exercise the workflow without downloading a model. To verify real inference on a supported device, use the fictional prompt above, check that a follow-up refers to the original topic and cancel the preview. Confirm the calendar stayed unchanged.
+
 ## Assistant and memory
 
 Open **Assistant** and choose Study or Discover. Type **Help** to see examples. English commands use local rules, with no AI service, account, model key or internet connection. Chat keeps the last ten exchanges in the tab. Reload, clear chat, switch workspaces or save the Memory form to discard the conversation. JSON backups omit chat history.

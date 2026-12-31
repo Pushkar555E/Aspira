@@ -1,3 +1,4 @@
+import { LocalChat } from "./LocalChat";
 import { initialModules } from "./modules";
 import { useState, useRef, useEffect } from "react";
 import { Bot, Send, Brain, Bell } from "lucide-react";
@@ -17,6 +18,7 @@ import { download } from "./workspaces";
 
 type Save = (preferences: Preferences) => Promise<boolean>;
 type Props = {
+  visible: boolean;
   plan: Plan;
   day: string;
   clock: () => Clock;
@@ -30,6 +32,7 @@ type Props = {
 type Turn = { question: string; answer: Answer; name: string };
 type Pending = Turn & { rev: number; mode: Mode; day: string; id: string };
 export function Conversation({
+  visible,
   plan,
   day,
   clock,
@@ -42,6 +45,10 @@ export function Conversation({
 }: Props) {
   const modules = plan.settings?.modules ?? initialModules;
   const [mode, setMode] = useState<Mode>(modules.Study ? "Study" : "Discover");
+  const [ai, setAI] = useState(false);
+  useEffect(() => {
+    if (!visible) setAI(false);
+  }, [visible]);
   const [draft, setDraft] = useState("");
   const [history, setHistory] = useState<Turn[]>([]);
   const [pending, setPending] = useState<Pending>();
@@ -125,6 +132,17 @@ export function Conversation({
     setPending(undefined);
     setDraft("");
   }
+  if (ai && visible)
+    return (
+      <LocalChat
+        mode={mode}
+        plan={plan}
+        clock={clock}
+        commit={commit}
+        saving={saving}
+        close={() => setAI(false)}
+      />
+    );
   return (
     <section className="card chat">
       <div className="row">
@@ -156,6 +174,9 @@ export function Conversation({
               {m}
             </button>
           ))}
+        <button disabled={!!pending || saving} onClick={() => setAI(true)}>
+          Local AI
+        </button>
         {mode === "Study" && conflict && (
           <button disabled={!!pending} className="selected" onClick={review}>
             Review conflict
