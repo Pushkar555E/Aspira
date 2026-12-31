@@ -113,12 +113,14 @@ function details(card, html) {
     facts,
   };
 }
-async function page(path) {
+async function page(path, deadline) {
   if (path !== "/events" && !route.test(path)) throw Error("Invalid path");
   const r = await fetch(origin + path, {
     redirect: "error",
     credentials: "omit",
-    signal: AbortSignal.timeout(6500),
+    signal: AbortSignal.timeout(
+      Math.max(1, Math.min(14000, deadline - Date.now())),
+    ),
     headers: {
       "User-Agent":
         "AspiraEvents/0.15 (+https://github.com/Pushkar555E/Aspira)",
@@ -129,7 +131,7 @@ async function page(path) {
     !r.headers.get("content-type")?.startsWith("text/html") ||
     !r.body
   )
-    throw Error("Source unavailable");
+    throw Error("Source status " + r.status);
   let size = 0,
     html = "";
   const decoder = new TextDecoder();
@@ -141,16 +143,19 @@ async function page(path) {
   return html + decoder.decode();
 }
 async function collect() {
-  const index = await page("/events");
+  const deadline = Date.now() + 51000;
+  const index = await page("/events", deadline);
   if (!index.includes('class="v3-event-card"')) throw Error("No listings");
   const candidates = cards(index);
   const events = [];
   for (const card of candidates.slice(0, 4)) {
+    if (Date.now() + 6100 >= deadline) break;
     await new Promise((resolve) => setTimeout(resolve, 5200));
     try {
-      const event = details(card, await page(card.path));
+      const event = details(card, await page(card.path, deadline));
       if (event) events.push(event);
-    } catch {
+    } catch (error) {
+      if (!events.length) throw error;
       break;
     }
   }
@@ -161,6 +166,7 @@ async function collect() {
     partial: events.length < candidates.length,
   };
 }
+let reason = "Unavailable";
 let pending,
   cache,
   until = 0;
@@ -173,7 +179,15 @@ async function snapshot() {
         until = Date.now() + 1500000;
         return value;
       })
-      .catch(() => {
+      .catch((error) => {
+        reason =
+          /^Source status [0-9]{3}$|^No listings$|^No verified details$/.test(
+            error.message,
+          )
+            ? error.message
+            : error.name === "TimeoutError"
+              ? "Source timeout"
+              : "Network error";
         cache = null;
         until = Date.now() + 300000;
         return null;
@@ -195,6 +209,6 @@ export default async function handler(req, res) {
   );
   return data
     ? res.status(200).json(data)
-    : res.status(503).json({ error: "Organizer unavailable" });
+    : res.status(503).json({ error: "Organizer unavailable", reason });
 }
 export { cards, details };
