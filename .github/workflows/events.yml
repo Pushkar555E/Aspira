@@ -1,0 +1,41 @@
+name: Public event monitor
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['monitor.mjs', '.github/workflows/events.yml']
+permissions:
+  contents: write
+concurrency:
+  group: public-event-feed
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'Pushkar555E/Aspira' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Check public sources and publish only the data branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          parent=()
+          prior=""
+          if git ls-remote --exit-code origin refs/heads/aspira-feed >/dev/null; then
+            git fetch --depth=1 origin refs/heads/aspira-feed
+            git show FETCH_HEAD:events.json > "$RUNNER_TEMP/previous.json"
+            prior="$RUNNER_TEMP/previous.json"
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          node monitor.mjs "$prior" "$RUNNER_TEMP/events.json"
+          printf '%s\n' '{"git":{"deploymentEnabled":false}}' > "$RUNNER_TEMP/vercel.json"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/feed-index"
+          for name in events.json vercel.json; do
+            blob=$(git hash-object -w "$RUNNER_TEMP/$name")
+            git update-index --add --cacheinfo "100644,$blob,$name"
+          done
+          commit=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$(git write-tree)" "${parent[@]}" -m "Refresh public event report")
+          git push origin "$commit:refs/heads/aspira-feed"

@@ -1050,3 +1050,50 @@ assert.equal(
   ).length,
   0,
 );
+
+import { advanceMonitor, hackathons } from "./monitor.mjs";
+const t16 = Date.parse("2030-01-02T00:00Z");
+const e16 = {
+  name: "Public event",
+  website: "https://example.org/hack",
+  virtual: true,
+  start: "2030-01-04T00:00Z",
+  end: "2030-01-04T04:00Z",
+};
+const h16 = hackathons(
+  [e16, e16, { ...e16, website: "javascript:example" }],
+  t16,
+);
+assert.equal(h16.length, 1);
+assert.equal(h16[0].city, "Online");
+assert.equal(h16[0].state, "Unknown");
+let report16;
+function run16(state, n) {
+  const at = t16 + n * 3600000;
+  report16 = advanceMonitor(
+    report16,
+    {
+      hack: { checked: at, events: h16 },
+      foss: state ? { checked: at, events: [{ ...open15, state }] } : undefined,
+    },
+    at,
+  );
+}
+run16("Open", 0);
+run16("Open", 1);
+run16(null, 2);
+run16("Unknown", 3);
+assert.equal(report16.changes.length, 0);
+run16("Closed", 4);
+run16("Open", 5);
+run16("Open", 6);
+assert.equal(report16.changes.length, 1);
+run16("Open", 24);
+run16("Open", 25);
+assert.equal(
+  report16.changes.filter((x) => x.kind === "Starts within 24 hours").length,
+  1,
+);
+console.log(
+  "Public monitor baseline, deduplication, failures, reopening and reminders passed",
+);
