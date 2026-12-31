@@ -1,3 +1,4 @@
+import { pagesForOCR, estimate } from "./syllabus";
 import { personal, words } from "./learner";
 import { useState, useRef, useEffect } from "react";
 import { BookOpen, Download, Plus, Trash2 } from "lucide-react";
@@ -15,7 +16,7 @@ import { base, type Plan, type Settings, type Task, type Clock } from "./plan";
 
 import { calendar } from "./calendar";
 
-type Row = Topic & { selected: boolean; key: string };
+type Row = Topic & { confidence?: number; selected: boolean; key: string };
 const makeRow = (t: Topic, selected = false): Row => ({
   ...t,
   selected,
@@ -46,6 +47,79 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
   const [ordered, setOrdered] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [manual, setManual] = useState("");
+  const [scan, setScan] = useState<{ file: File; count: number }>();
+  const [pages, setPages] = useState("");
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  function draftRow(t: Topic, selected = false) {
+    return makeRow(
+      { ...t, minutes: estimate(t.title, profile?.weak).minutes },
+      selected,
+    );
+  }
+  async function runOCR() {
+    if (!scan || reading || controller.current) return;
+    const job = new AbortController();
+    controller.current = job;
+    setError("");
+    setReading(true);
+    try {
+      const chosen = pagesForOCR(pages, scan.count);
+      setNotice("Opening offline English OCR…");
+      const { scanPages } = await import("./pdf");
+      const result = await scanPages(scan.file, chosen, job.signal, (page) =>
+        setNotice(
+          "Reading page " + page + " of " + scan.count + " on this device…",
+        ),
+      );
+      job.signal.throwIfAborted();
+      const seen = new Set(
+        rows.map((t) =>
+          JSON.stringify([
+            t.source?.digest,
+            t.source?.page,
+            t.title.trim().toLowerCase(),
+          ]),
+        ),
+      );
+      const additions = result.rows.filter((t) => {
+        const key = JSON.stringify([
+          t.source?.digest,
+          t.source?.page,
+          t.title.trim().toLowerCase(),
+        ]);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      setRows((prev) => [...prev, ...additions.map((t) => draftRow(t))]);
+      setNotice(
+        [
+          additions.length +
+            " new OCR lines added for review. Check spelling and page numbers.",
+          result.empty.length
+            ? "No text recognized on pages " +
+              result.empty.join(", ") +
+              ". Enter missing topics manually."
+            : "",
+          result.truncated
+            ? "Only the first 200 lines were read. Try fewer pages."
+            : "",
+        ].join(" "),
+      );
+    } catch (e) {
+      setNotice(job.signal.aborted ? "OCR cancelled. Draft unchanged." : "");
+      if (!job.signal.aborted)
+        setError(
+          e instanceof Error && e.message.startsWith("Choose up to five")
+            ? e.message
+            : "OCR could not read those pages. Try one page or enter topics manually.",
+        );
+    } finally {
+      controller.current = null;
+      setReading(false);
+    }
+  }
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -72,18 +146,21 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
   async function importPDF(file: File) {
     setReading(true);
     setError("");
+    setScan(undefined);
     setNotice("Reading on this device…");
     try {
-      const { topics, blank, truncated } = await (
+      const { topics, blank, truncated, count } = await (
         await import("./pdf")
       ).extract(file);
+      setScan({ file, count });
+      setPages(blank.length ? blank.slice(0, 5).join(", ") : "1");
       if (!topics.length) {
         setNotice(
-          "No readable text found. This may be a scan. Enter topics manually below.",
+          "No readable text found. Try English OCR below or enter topics manually.",
         );
         return;
       }
-      setRows((prev) => [...prev, ...topics.map((t) => makeRow(t))]);
+      setRows((prev) => [...prev, ...topics.map((t) => draftRow(t))]);
       setNotice(
         [
           topics.length +
@@ -91,7 +168,7 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
           blank.length
             ? "No text on pages " +
               blank.join(", ") +
-              ". Add missing topics manually."
+              ". Try OCR for missing pages."
             : "",
           truncated
             ? "Only the first 200 lines were imported. Add missing topics manually."
@@ -140,6 +217,7 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
       const saved = materialize(plan, term, next, () => crypto.randomUUID());
       if (await commit(saved.tasks, "Semester plan added", saved.settings)) {
         setRows([]);
+        setScan(undefined);
         setTitle("");
         setOpen(false);
         setProposal(undefined);
@@ -167,10 +245,14 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
         </h2>
         <button
           className={open ? "selected" : "primary"}
-          disabled={saving}
+          disabled={saving || reading}
           onClick={() => setOpen(!open)}
         >
-          {open ? "Collapse" : rows.length ? "Resume draft" : "Plan semester"}
+          {open
+            ? "Collapse"
+            : rows.length || scan
+              ? "Resume draft"
+              : "Plan semester"}
         </button>
       </div>
       {profile?.classes.length ? (
@@ -318,7 +400,7 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
                         .split("\n")
                         .map((t) => t.trim())
                         .filter(Boolean)
-                        .map((title) => makeRow({ title, minutes: 45 }, true)),
+                        .map((title) => draftRow({ title, minutes: 45 }, true)),
                     ]);
                     setManual("");
                     setError("");
@@ -330,6 +412,53 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
               </div>
             </div>
           </fieldset>
+          {scan && (
+            <div className="ocr-panel">
+              <h3>Read scanned pages</h3>
+              <p>
+                {scan.file.name} · {scan.count} pages. English print only. OCR
+                runs offline. It can misread handwriting, columns and formulas.
+              </p>
+              <div className="row">
+                <label>
+                  Pages for OCR
+                  <input
+                    value={pages}
+                    maxLength={32}
+                    disabled={reading}
+                    onChange={(e) => setPages(e.target.value)}
+                  />
+                </label>
+                {reading ? (
+                  <button onClick={() => controller.current?.abort()}>
+                    Cancel OCR
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="selected"
+                      disabled={saving}
+                      onClick={runOCR}
+                    >
+                      Run English OCR
+                    </button>
+                    <button
+                      onClick={() => {
+                        setScan(undefined);
+                        setNotice("PDF released. Review lines remain.");
+                      }}
+                    >
+                      Release PDF
+                    </button>
+                  </>
+                )}
+              </div>
+              <small>
+                Up to five page numbers, separated by commas. OCR adds unchecked
+                lines and skips exact repeats on the same page.
+              </small>
+            </div>
+          )}
           <p role="status">{notice}</p>
           {!!rows.length && (
             <>
@@ -352,60 +481,75 @@ export function Study({ plan, clock, commit, show, saving }: Props) {
               </div>
               <small>
                 Check each title and duration. Selected topics use list order
-                and may split across gaps.
+                and may split across gaps. Suggested minutes use listed
+                durations, title keywords and practice subjects. Edit minutes
+                directly to override.
               </small>
               <div className="topic-list">
-                {rows.map((t, i) => (
-                  <div key={t.key} className="topic-row">
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        checked={t.selected}
-                        aria-label={"Include topic " + (i + 1)}
-                        onChange={(e) =>
-                          update(t.key, { selected: e.target.checked })
+                {rows.map((t, i) => {
+                  const hint = estimate(t.title, profile?.weak);
+                  return (
+                    <div key={t.key} className="topic-row">
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={t.selected}
+                          aria-label={"Include topic " + (i + 1)}
+                          onChange={(e) =>
+                            update(t.key, { selected: e.target.checked })
+                          }
+                        />
+                      </label>
+                      <div>
+                        <input
+                          aria-label={"Topic " + (i + 1)}
+                          value={t.title}
+                          onChange={(e) =>
+                            update(t.key, { title: e.target.value })
+                          }
+                        />
+                        <small>
+                          {t.source
+                            ? t.source.name + " · p. " + t.source.page
+                            : "Manual"}
+                          {t.confidence !== undefined
+                            ? " · OCR · page confidence " +
+                              t.confidence +
+                              "%" +
+                              (t.confidence < 75 ? " · Check carefully" : "")
+                            : ""}
+                          {t.title.length > 100
+                            ? " · Shorten to 100 characters"
+                            : ""}
+                        </small>
+                        <small>
+                          {hint.level} · {hint.minutes} min suggested ·{" "}
+                          {hint.reason}
+                        </small>
+                      </div>
+                      <label>
+                        Minutes
+                        <input
+                          type="number"
+                          min={1}
+                          max={1440}
+                          value={t.minutes || ""}
+                          onChange={(e) =>
+                            update(t.key, { minutes: +e.target.value })
+                          }
+                        />
+                      </label>
+                      <button
+                        aria-label={"Remove topic " + (i + 1)}
+                        onClick={() =>
+                          setRows(rows.filter((x) => x.key !== t.key))
                         }
-                      />
-                    </label>
-                    <div>
-                      <input
-                        aria-label={"Topic " + (i + 1)}
-                        value={t.title}
-                        onChange={(e) =>
-                          update(t.key, { title: e.target.value })
-                        }
-                      />
-                      <small>
-                        {t.source
-                          ? t.source.name + " · p. " + t.source.page
-                          : "Manual"}
-                        {t.title.length > 100
-                          ? " · Shorten to 100 characters"
-                          : ""}
-                      </small>
+                      >
+                        <Trash2 />
+                      </button>
                     </div>
-                    <label>
-                      Minutes
-                      <input
-                        type="number"
-                        min={1}
-                        max={1440}
-                        value={t.minutes || ""}
-                        onChange={(e) =>
-                          update(t.key, { minutes: +e.target.value })
-                        }
-                      />
-                    </label>
-                    <button
-                      aria-label={"Remove topic " + (i + 1)}
-                      onClick={() =>
-                        setRows(rows.filter((x) => x.key !== t.key))
-                      }
-                    >
-                      <Trash2 />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               <label className="fixed">
                 <input

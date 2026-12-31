@@ -891,3 +891,28 @@ assert.equal(
 console.log(
   "Local AI schema, module boundaries, privacy and paused context passed",
 );
+
+import { pagesForOCR, linesFromScan, estimate } from "./src/syllabus.ts";
+assert.deepEqual(pagesForOCR("3, 1, 1", 3), [1, 3]);
+for (const invalid of [
+  "",
+  "0",
+  "2.1",
+  "-1",
+  "4,101",
+  "1,2,3,4,5,6",
+  "1,",
+  "2e1",
+])
+  assert.throws(() => pagesForOCR(invalid, 100));
+assert.deepEqual(linesFromScan("•  Algebra\n\n▪   Induction   proofs \n |"), [
+  "Algebra",
+  "Induction proofs",
+]);
+assert.equal(estimate("Advanced Calculus", "calculus,maths").minutes, 90);
+assert.equal(estimate("Introduction to Java").minutes, 30);
+assert.equal(estimate("Advanced algebra (1.5 hrs)").minutes, 90);
+assert.equal(estimate("Overview [20 minutes]").minutes, 20);
+assert.equal(estimate("Topic 10").minutes, 45);
+assert.equal(estimate("Sorting, graphs, trees").level, "Challenging");
+console.log("OCR page limits, line cleanup and syllabus estimates passed");

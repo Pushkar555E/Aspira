@@ -17,6 +17,7 @@ for (const name of [
   "scheduler",
   "lucide-react",
   "pdfjs-dist",
+  "tesseract.js-core",
 ]) {
   const body = read("node_modules/" + name + "/LICENSE");
   assert(

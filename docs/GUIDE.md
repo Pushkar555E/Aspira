@@ -116,13 +116,22 @@ From version 6, backups include saved preferences and reminder offsets. Close pr
 
 Open **Study → Plan semester**. Choose a course, start date, exam date, available weekdays and course minutes per day. The exam date is excluded from scheduling. The defaults are weekdays, up to 120 course minutes per day and 60 total revision minutes. The course shares the existing Calendar window and daily capacity.
 
-1. Select a text PDF or enter topics manually, one per line. PDF.js runs locally. One import accepts up to 15 MB, 100 pages and 200 suggested lines. Scans need manual entry. Headings, tables and unusual fonts may need corrections.
+1. Select a syllabus PDF or enter topics manually, one per line. PDF.js runs locally. One import accepts up to 15 MB, 100 pages and 200 suggested lines. For scans, follow the OCR steps below.
 2. Check titles, page references and minute estimates. PDF lines start unselected. Select the topics to include. The optional sequence setting makes each new block depend on its predecessor.
 3. Preview the plan. The planner leaves existing tasks in place, reserves revision time near the exam, and fills earlier gaps in list order. Topics may span multiple blocks. Resolve any shortfall before applying. Reloading the page or switching workspaces discards the draft.
 4. Apply once to add a goal and its study blocks. Undo reverses the whole addition until the next edit. To revisit a PDF page, open its task and reselect the original file. Aspira verifies its fingerprint and provides a page link for your browser's PDF viewer.
 5. In Calendar, export Monday through Sunday for the selected week or export the entire workspace. The private .ics file contains task titles and times converted from device-local time to UTC. Importing is a separate action. Repeated imports may create duplicates in other calendar apps.
 
-Backup version 5 saves page numbers, filenames and fingerprints with linked tasks. Keep the original PDFs separately. The upgrade keeps existing IndexedDB stores and plans. Close old tabs, keep using the same path and browser profile, and never clear site data to upgrade.
+### Scanned or mixed PDFs
+
+**Run English OCR** reads the numbered pages of the last PDF on your device. Pages without text are suggested first. For a mixed page, enter the number yourself. Use commas to select up to five pages per batch. The app includes the engine and English data in its offline files. It sends no document to a server or language model.
+
+- OCR adds up to 200 unchecked lines per batch. Exact repeats on the same page are skipped. Cancel to discard the current batch. **Release PDF** drops the file reference while keeping the extracted draft. Import another PDF to switch files.
+- Check page confidence, spelling, headings and order. Confidence is a page average. Handwriting, tables, non-English text, formulas, unusually large images or poor scans can produce missing or incorrect text. Use manual entry if needed.
+- Suggested time uses a recognized duration at the end of the title, such as **Algebra (1.5 hrs)**. Otherwise title keywords and length suggest 30 minutes for introductory material, 45 for standard topics or 75 for challenging work. A matching practice subject adds 15 minutes to those defaults. The labels are estimates. Changing a title refreshes the suggestion while preserving your minutes field. Only the chosen minutes count toward the schedule.
+- With Chrome and playwright-core available, run **node ocr-check.cjs** after building. It creates an image-only PDF in memory, runs the real OCR worker offline and checks page references and backup contents.
+
+From backup version 5, Aspira saves page numbers, filenames and fingerprints with linked tasks. Keep the original PDFs separately. The upgrade keeps existing IndexedDB stores and plans. Close old tabs, keep using the same path and browser profile, and never clear site data to upgrade.
 
 ## Goals and scheduling
 

@@ -1725,3 +1725,26 @@ header button[aria-label="Inbox"] {
 .local-chat .turns {
   margin: 12px 0;
 }
+
+.ocr-panel {
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.ocr-panel .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+.ocr-panel label,
+.ocr-panel input {
+  min-width: 0;
+  max-width: 100%;
+}
+.ocr-panel h3 {
+  margin: 0;
+}

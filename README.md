@@ -29,7 +29,7 @@ Switch to **My workspace** when you want to start your own plan.
 | --- | --- |
 | **Profile** | Use guided questions or a form to save goals, class hours and event preferences. Try `Plan my focus` in Assistant to preview a study slot. |
 | **Today & Calendar** | See your remaining workload, spot overlaps, and preview changes around fixed commitments. |
-| **Study** | Import a text-based syllabus PDF or enter topics manually. Reserve revision time and see how many minutes fall outside your available study hours. |
+| **Study** | Read text PDFs or run offline English OCR on scanned pages. Review topic difficulty, edit suggested minutes and preview the schedule before adding it. |
 | **Goals** | Break goals into milestones, set prerequisites, and reschedule missed work without moving completed tasks. |
 | **Assistant** | Use on-device commands like `Add Reading tomorrow at 9 AM for 45 minutes`. Review the proposed change before applying it. |
 | **Local AI** | Explore a goal, answer follow-up questions and preview a study block before adding it. Profile context is optional for each chat. |

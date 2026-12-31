@@ -1,3 +1,4 @@
+import { linesFromScan } from "./syllabus";
 import pdfCode from "pdfjs-dist/build/pdf.min.mjs?raw";
 import workerCode from "pdfjs-dist/build/pdf.worker.min.mjs?raw";
 import type { Source, Topic } from "./semester";
@@ -28,7 +29,7 @@ async function read(file: File) {
   ).join("");
   return { data, digest };
 }
-export async function extract(file: File) {
+async function openPDF(file: File) {
   const { data, digest } = await read(file);
   const pdf = await (library ??= engine().catch((error) => {
     library = undefined;
@@ -36,10 +37,15 @@ export async function extract(file: File) {
   }));
   const loading = pdf.getDocument({
     data,
+    maxImageSize: 24000000,
     useWorkerFetch: false,
     useWasm: false,
     disableFontFace: true,
   });
+  return { loading, digest };
+}
+export async function extract(file: File) {
+  const { loading, digest } = await openPDF(file);
   try {
     const doc = await loading.promise;
     if (doc.numPages > 100)
@@ -49,22 +55,23 @@ export async function extract(file: File) {
     let truncated = false;
     for (let page = 1; page <= doc.numPages; page++) {
       const p = await doc.getPage(page);
-      const content = await p.getTextContent();
+      const content = await p.getTextContent().catch(() => ({ items: [] }));
       const before = topics.length;
       let line = "";
       const finish = () => {
         const title = line.replace(/\s+/g, " ").trim();
         line = "";
-        if (!title) return;
-        if (topics.length >= 200) {
-          truncated = true;
-          return;
+        for (const part of linesFromScan(title)) {
+          if (topics.length >= 200) {
+            truncated = true;
+            return;
+          }
+          topics.push({
+            title: part,
+            minutes: 45,
+            source: { name: file.name, page, digest },
+          });
         }
-        topics.push({
-          title,
-          minutes: 45,
-          source: { name: file.name, page, digest },
-        });
       };
       for (const item of content.items) {
         if (!("str" in item)) continue;
@@ -76,7 +83,7 @@ export async function extract(file: File) {
       if (truncated) break;
       if (before === topics.length) blank.push(page);
     }
-    return { topics, blank, truncated };
+    return { topics, blank, truncated, count: doc.numPages };
   } finally {
     await loading.destroy();
   }
@@ -90,4 +97,79 @@ export async function matchSource(file: File, source: Source) {
     "#page=" +
     source.page
   );
+}
+
+export type ScanTopic = Topic & { confidence: number };
+export async function scanPages(
+  file: File,
+  pages: number[],
+  signal: AbortSignal,
+  progress: (page: number) => void,
+) {
+  const { recognizer } = await import("./ocr");
+  const { loading, digest } = await openPDF(file);
+  let reader: ReturnType<typeof recognizer> | undefined;
+  const rows: ScanTopic[] = [];
+  const empty: number[] = [];
+  let truncated = false;
+  try {
+    const doc = await loading.promise;
+    signal.throwIfAborted();
+    if (doc.numPages > 100 || pages.length > 5) throw Error("Limit exceeded");
+    reader = recognizer(signal);
+    for (const page of pages) {
+      signal.throwIfAborted();
+      progress(page);
+      const p = await doc.getPage(page);
+      const canvas = document.createElement("canvas");
+      try {
+        const { width, height } = p.getViewport({ scale: 1 });
+        const scale = Math.min(
+          3,
+          3000 / Math.max(width, height),
+          Math.sqrt(4000000 / (width * height)),
+        );
+        const viewport = p.getViewport({ scale });
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx || !canvas.width || !canvas.height)
+          throw Error("Canvas unavailable");
+        signal.throwIfAborted();
+        const render = p.render({ canvas, viewport, background: "white" });
+        const cancel = () => render.cancel();
+        signal.addEventListener("abort", cancel, { once: true });
+        try {
+          await render.promise;
+        } finally {
+          signal.removeEventListener("abort", cancel);
+        }
+        const { text, confidence } = await reader.read(
+          ctx.getImageData(0, 0, canvas.width, canvas.height),
+        );
+        const lines = linesFromScan(text);
+        if (!lines.length) empty.push(page);
+        for (const title of lines) {
+          if (rows.length === 200) {
+            truncated = true;
+            break;
+          }
+          rows.push({
+            title,
+            minutes: 45,
+            confidence,
+            source: { name: file.name, page, digest },
+          });
+        }
+      } finally {
+        canvas.width = canvas.height = 0;
+        p.cleanup();
+      }
+      if (truncated) break;
+    }
+    return { rows, empty, truncated };
+  } finally {
+    reader?.close();
+    await loading.destroy();
+  }
 }

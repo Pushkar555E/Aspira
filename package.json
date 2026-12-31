@@ -1,6 +1,6 @@
 {
   "name": "aspira",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "An offline-first planner for study, tasks and event discovery.",
   "private": true,
   "directories": {
@@ -18,10 +18,12 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
     "lucide-react": "^1.96.0",
     "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js-core": "6.1.2"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
