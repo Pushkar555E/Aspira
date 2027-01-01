@@ -222,3 +222,12 @@ Open the local address printed by Vite. The dev server has its own browser stora
 ## Boundaries
 
 Local clock times, one task per same-day block, and suggestions for the first unresolved pair on the selected day. Conflict suggestions search later that day within the scheduling window. Missed work is proposed for one selected date at a time. An hour is reserved after the conflicting event. Other travel is not calculated. Review the proposed time yourself. Use one tab for edits. IndexedDB stores workspaces. Browser preferences use localStorage. There is no cross-device sync or automatic registration. No external requests are needed by the standalone build. Keep the project license and third-party notices with distributed copies.
+
+## Private sync
+
+1. Keep a private JSON backup. On the hosted HTTPS site, choose your personal workspace and **More → Sync → Create cloud account**. Save the generated key in a password manager before **Create and upload**. Each key controls one cloud workspace. There is no email recovery or sharing permission.
+2. On a second device, open a fresh personal workspace and use **Sign in and compare** with that key. Choose **Use cloud copy** to bring the plan onto this device. Check the destination first.
+3. Use **Sync now** or enable automatic uploads for this session. While open, Aspira can upload edits after 15 seconds and check for changes every five minutes. Incoming differences require review. Choose which plan to keep after checking both JSON downloads if necessary. Aspira saves the other plan as a separate local workspace before replacing a copy. Downloads are readable by anyone with file access.
+4. Sign out when finished. Reloading or switching workspaces also ends the session. Deleting the cloud account leaves device copies intact. Clearing a local plan does not delete its cloud account.
+
+Sync covers tasks and settings, including private notes and preferences stored there. Undo history and original files stay out of sync. The browser encrypts the snapshot before upload. The 256,000-byte limit and shared free quota can interrupt sync. Keep independent backups and use local planning offline. Demo and standalone workspaces cannot connect.

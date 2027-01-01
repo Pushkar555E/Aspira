@@ -19,3 +19,7 @@ Include the affected version from **More → Settings**, browser and operating s
 ## Hosting
 
 Serve only the generated dist directory over HTTPS. Keep project files, the Git database and private runtime configuration off the web server. Review the headers in vercel.json when adapting deployment. Isolate deployments by origin. Sharing an origin with unrelated applications can expose browser storage to their scripts. A new origin or standalone path needs its own restore.
+
+## Optional private sync
+
+Treat the workspace key like a password. A holder can read, replace and delete the cloud copy. The browser derives separate authorization and encryption keys. Never log request headers, keys or bodies. A leaked bearer credential allows deletion or replacement even without decryption. Delete a compromised account and create a fresh one from a trusted local copy. Cloud encryption still requires trusting the served app and device. The host sees request metadata and ciphertext size. Per-instance rate limits cannot guarantee availability.

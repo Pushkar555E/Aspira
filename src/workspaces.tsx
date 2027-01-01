@@ -31,9 +31,10 @@ export type Session = {
   profile: Profile;
   profiles: Profile[];
   initial: Plan;
+  preserve: (p: Plan) => Promise<string>;
   switchTo: (id: string) => Promise<void>;
 };
-type State = Omit<Session, "initial" | "switchTo"> &
+type State = Omit<Session, "initial" | "switchTo" | "preserve"> &
   Awaited<ReturnType<typeof loadPlan>>;
 export function Workspaces({
   demo,
@@ -99,6 +100,20 @@ export function Workspaces({
     );
   if (!state) return <p role="status">Opening your local workspaces…</p>;
   const { profile, profiles, db, plan, raw } = state;
+  async function preserve(p: Plan) {
+    const id = "profile-" + crypto.randomUUID();
+    const name =
+      "Sync copy " +
+      new Date().toISOString().slice(0, 16).replace("T", " ") +
+      " " +
+      id.slice(8, 14);
+    const added = { id, name };
+    await addProfile(db, added, p);
+    setState((old) =>
+      old ? { ...old, profiles: [...old.profiles, added] } : old,
+    );
+    return name;
+  }
   async function switchTo(id: string) {
     if (busy) return;
     setBusy(true);
@@ -137,7 +152,14 @@ export function Workspaces({
       {error && <p role="alert">{error}</p>}
       {plan ? (
         <div key={profile.id} inert={busy}>
-          {children({ db, profile, profiles, initial: plan, switchTo })}
+          {children({
+            db,
+            profile,
+            profiles,
+            initial: plan,
+            switchTo,
+            preserve,
+          })}
         </div>
       ) : (
         <section className="card recovery">

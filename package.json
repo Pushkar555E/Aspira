@@ -1,13 +1,13 @@
 {
   "name": "aspira",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "An offline-first planner for study, tasks and event discovery.",
   "private": true,
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "test": "node test.mjs && node handoff-test.mjs && node notify-test.mjs",
+    "test": "node test.mjs && node handoff-test.mjs && node notify-test.mjs && node sync-test.mjs",
     "handoff": "node handoff.mjs",
     "preview": "vite preview",
     "dev": "vite",
@@ -19,6 +19,7 @@
   "type": "module",
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
+    "@vercel/blob": "3.0.1",
     "lucide-react": "^1.96.0",
     "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",

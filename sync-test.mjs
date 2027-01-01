@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { makeHandler } from "./api/v1/sync.js";
+import {
+  unlock,
+  newKey,
+  seal,
+  unseal,
+  snapshot,
+  direction,
+} from "./src/cloud.ts";
+import { BlobPreconditionFailedError } from "@vercel/blob";
+const a = await unlock(newKey()),
+  b = await unlock(newKey());
+const plan = {
+  rev: 1,
+  previous: [],
+  tasks: [
+    {
+      id: "id",
+      date: "2030-01-01",
+      start: 600,
+      end: 660,
+      title: "Private homework",
+      kind: "Study",
+      locked: false,
+      done: false,
+    },
+  ],
+};
+const text = snapshot(plan),
+  body = await seal(a, text);
+assert(!text.includes("previous"));
+assert(!body.includes("Private"));
+assert.equal(snapshot(await unseal(a, body)), text);
+await assert.rejects(unseal(b, body));
+await assert.rejects(
+  unseal(a, await seal(a, '{"schema":1,"tasks":[],"settings":{}}')),
+);
+await assert.rejects(seal(a, "x".repeat(256001)));
+assert.equal(direction("one", "two", "one"), "pull");
+assert.equal(direction("one", "two", "two"), "push");
+assert.equal(direction("one", "two", "other"), "review");
+assert.equal(direction("one", "one"), "equal");
+const files = new Map();
+let n = 0;
+const api = makeHandler({
+  async get(path, opts) {
+    assert.equal(opts.useCache, false);
+    assert.equal(opts.access, "private");
+    const prior = files.get(path);
+    if (!prior) return null;
+    return {
+      stream: new Response(prior.body).body,
+      blob: { etag: prior.etag, size: prior.body.length },
+    };
+  },
+  async put(path, payload, opts) {
+    assert.equal(opts.access, "private");
+    if (
+      files.has(path) &&
+      (!opts.allowOverwrite || opts.ifMatch !== files.get(path).etag)
+    )
+      throw new BlobPreconditionFailedError();
+    const etag = "version" + ++n;
+    files.set(path, { body: payload, etag });
+    return { etag };
+  },
+  async del(path, opts) {
+    assert.equal(opts.ifMatch, files.get(path).etag);
+    files.delete(path);
+  },
+});
+async function call(owner, action, version, payload, extra = {}) {
+  const res = {
+    setHeader(key, v) {
+      if (key === "Cache-Control") assert(v.includes("no-store"));
+    },
+    status(code) {
+      this.code = code;
+      return this;
+    },
+    json(data) {
+      return { code: this.code, ...data };
+    },
+  };
+  return api(
+    {
+      method: "POST",
+      url: "/api/v1/sync",
+      headers: {
+        host: "unit.test",
+        origin: "https://unit.test",
+        authorization: "Bearer " + owner.auth,
+        "content-type": "application/json",
+      },
+      body: { action, version, payload },
+      ...extra,
+    },
+    res,
+  );
+}
+assert.equal((await call(a, "read", null, null, { headers: {} })).code, 403);
+assert.equal((await call({ auth: "" }, "read")).code, 401);
+assert.equal((await call(a, "create", null, "plaintext")).code, 400);
+const initial = await call(a, "create", undefined, body);
+assert.equal(initial.code, 200);
+assert.equal((await call(a, "create", undefined, body)).code, 409);
+assert.equal((await call(b, "read")).code, 404);
+assert.equal((await call(b, "replace", initial.version, body)).code, 404);
+assert.equal((await call(b, "delete", initial.version)).code, 404);
+assert.equal((await call(a, "read")).payload, body);
+const results = await Promise.all([
+  call(a, "replace", initial.version, body),
+  call(a, "replace", initial.version, body),
+]);
+assert.deepEqual(results.map((v) => v.code).sort(), [200, 409]);
+assert.equal((await call(a, "delete", initial.version)).code, 409);
+assert.equal(
+  (await call(a, "delete", (await call(a, "read")).version)).code,
+  200,
+);
+assert.equal((await call(a, "read")).code, 404);
+assert.equal(files.size, 0);
+console.log(
+  "Cloud snapshot validation, ownership, private reads, concurrent writes and deletion passed",
+);

@@ -1835,3 +1835,41 @@ header button[aria-label="Inbox"] {
   gap: 8px;
   font-size: 14px;
 }
+
+.sync-panel label:not(.fixed) {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.sync-panel input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  font-family: monospace;
+}
+.sync-panel .fixed {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 16px 0;
+}
+.sync-panel .event-actions {
+  margin: 16px 0;
+}
+.sync-panel details {
+  margin-top: 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.sync-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.sync-panel [role="status"]:not(:empty) {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.sync-panel button {
+  max-width: 100%;
+  white-space: normal;
+}

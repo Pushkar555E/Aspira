@@ -78,7 +78,7 @@ Aspira uses React, TypeScript, Vite, IndexedDB and PDF.js. No backend or environ
 
 ## Privacy and backups
 
-**Your workspace lives in your browser profile.** The hosted site, development server and standalone file use separate storage. Anyone with access to the same browser profile may be able to read saved data.
+**Your workspace stays in your browser by default.** On the hosted site, [More → Sync](docs/GUIDE.md#private-sync) can link one personal workspace across devices using a secret key. Save it securely before uploading. There is no key reset. The hosted site, development server and standalone file use separate storage. Anyone with access to the same browser profile may be able to read saved data.
 
 Use **Backup → Download JSON** for each workspace before switching devices, moving the standalone file or clearing browser storage. Keep backups private and retain original PDFs separately. See the [recovery guide](docs/GUIDE.md#storage-and-recovery) for restore instructions.
 

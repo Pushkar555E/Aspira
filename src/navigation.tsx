@@ -2,6 +2,7 @@ import { About } from "./About";
 import { StorageReview } from "./StorageReview";
 import { enabled, type Modules } from "./modules";
 import {
+  Cloud,
   UserRound,
   House,
   Bot,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 
 const icons = {
+  Sync: Cloud,
   Profile: UserRound,
   Today: House,
   Assistant: Bot,
@@ -59,6 +61,7 @@ const secondary: View[] = [
   "Automations",
   "Profile",
   "Memory",
+  "Sync",
   "Settings",
 ];
 const desktop: View[] = ["Calendar", "Goals", "Library"];
@@ -139,9 +142,10 @@ export function Panel({
         <section className="card">
           <h2>Appearance and data</h2>
           <p>
-            Choose light, dark or system in the top bar. Tasks stay in this
-            browser profile. Clearing site data can erase them.
+            Choose light, dark or system in the top bar. Tasks are local unless
+            you enable Sync. Clearing site data can erase them.
           </p>
+          <button onClick={() => go("Sync")}>Cloud sync</button>
           <button onClick={() => go("Profile")}>Personal profile</button>
           <button onClick={() => go("Memory")}>Assistant preferences</button>
           <button className="primary" onClick={backup}>

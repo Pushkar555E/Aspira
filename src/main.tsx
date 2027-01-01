@@ -1,3 +1,4 @@
+import { SyncPanel } from "./SyncPanel";
 import { ReminderPanel, useReminders } from "./ReminderPanel";
 import { ProfilePanel } from "./ProfilePanel";
 import { personal, classesOn, duringClass, type Learner } from "./learner";
@@ -120,7 +121,7 @@ const friday = validDay(storedFriday)
   : shift(today, (5 - new Date().getDay() + 7) % 7);
 if (storedFriday === null) save("friday", friday);
 const themes = ["Light", "Dark", "System"];
-function App({ db, profile, profiles, initial, switchTo }: Session) {
+function App({ db, profile, profiles, initial, switchTo, preserve }: Session) {
   const space = profile.id,
     demo = space === "demo";
   const [plan, setPlan] = useState(initial);
@@ -934,6 +935,16 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
             </>
           )}
           {view === "Rewards" && <Rewards tasks={tasks} />}
+          <SyncPanel
+            visible={view === "Sync"}
+            profile={profile}
+            plan={plan}
+            saving={saving}
+            preserve={preserve}
+            apply={(p) => commit(p.tasks, "Cloud copy applied", p.settings, p)}
+            backup={() => setModal("backup")}
+            open={() => go("Sync")}
+          />
           <Panel
             modules={modules}
             view={view}
