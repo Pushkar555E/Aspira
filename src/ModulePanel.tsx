@@ -1,3 +1,4 @@
+import { streaks } from "./progress";
 import { useRef, useState, useEffect } from "react";
 import { Blocks, FileInput, Gift } from "lucide-react";
 import { moduleNames, type Modules } from "./modules";
@@ -16,7 +17,7 @@ const descriptions = {
   Study: "Semester planning and PDF review",
   Discover: "Event tracking, opening notices and watches",
   Assistant: "On-device commands and previews",
-  Rewards: "Completion milestones from task history",
+  Rewards: "Streaks, badges and completion milestones",
 };
 const label = (t: Task) =>
   t.date +
@@ -338,7 +339,8 @@ function Importer({
     </div>
   );
 }
-export function Rewards({ tasks }: { tasks: Task[] }) {
+export function Rewards({ tasks, today }: { tasks: Task[]; today: string }) {
+  const { current, best, active } = streaks(tasks, today);
   const total = tasks.filter((t) => t.done).length;
   const targets = [1, 5, 10, 25, 50, 100];
   const next = targets.find((n) => n > total);
@@ -349,9 +351,42 @@ export function Rewards({ tasks }: { tasks: Task[] }) {
         Completion milestones
       </h2>
       <p>{total} completed in this workspace</p>
+      <div className="week-stats">
+        <div>
+          <strong>{current} days</strong>Current streak
+        </div>
+        <div>
+          <strong>{best} days</strong>Best streak
+        </div>
+        <div>
+          <strong>{active}</strong>Active days
+        </div>
+      </div>
+      <p>
+        A day counts when at least one task scheduled for it is marked complete.
+        Future dates are excluded from streaks. Today can still be in progress.
+      </p>
+      <h3>Badges</h3>
+      <div className="week-badges">
+        {[
+          [1, "First step"],
+          [3, "Three days in a row"],
+          [7, "Seven days in a row"],
+          [30, "Thirty days in a row"],
+        ].map(([goal, title]) => (
+          <span key={goal} className={best >= Number(goal) ? "earned" : ""}>
+            {best >= Number(goal) ? "★ Earned" : "○ Locked"} · {title}
+          </span>
+        ))}
+      </div>
+      <h3>Task milestones</h3>
       {next && (
         <>
-          <progress value={total} max={next} />
+          <progress
+            aria-label="Tasks toward next milestone"
+            value={total}
+            max={next}
+          />
           <p>
             {next - total} to reach {next}
           </p>

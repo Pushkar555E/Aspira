@@ -1976,3 +1976,130 @@ header button[aria-label="Inbox"] {
   min-height: 110px;
   resize: vertical;
 }
+
+.weekly {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.week-nav,
+.week-line,
+.week-badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.week-nav {
+  margin: 16px 0;
+}
+.week-nav strong {
+  flex: 1;
+  text-align: center;
+  min-width: 110px;
+}
+.week-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.week-stats div,
+.week-badges span,
+.weekly pre {
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 14px;
+}
+.week-stats strong {
+  display: block;
+  color: var(--brand);
+  font-size: 1.55rem;
+}
+.week-badges .earned,
+.week-chart button[aria-pressed="true"] {
+  background: var(--pale);
+  color: var(--brand);
+  border-color: var(--brand);
+}
+.week-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.week-chart button {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.week-track {
+  display: flex;
+  position: relative;
+  align-items: flex-end;
+  height: 112px;
+  width: min(30px, 70%);
+}
+.week-track > * {
+  height: var(--length);
+  position: absolute;
+  width: 100%;
+  background: var(--sub);
+  opacity: 0.32;
+  border-radius: 5px;
+}
+.week-track b {
+  background: var(--brand);
+  opacity: 1;
+}
+.week-line {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.week-line progress {
+  max-width: 100%;
+  width: 46%;
+  accent-color: var(--brand);
+}
+.weekly form label {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+}
+.weekly pre {
+  font: inherit;
+  white-space: pre-wrap;
+}
+@media (max-width: 640px) {
+  .week-chart {
+    grid-template-columns: 1fr;
+  }
+  .week-chart button {
+    flex-direction: row;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+  .week-track {
+    height: 12px;
+    width: auto;
+    flex: 1;
+    align-items: stretch;
+  }
+  .week-track > * {
+    height: 100% !important;
+    width: var(--length);
+  }
+  .week-chart button span:first-child {
+    min-width: 36px;
+    text-align: left;
+  }
+  .week-chart button span:last-child {
+    min-width: 44px;
+    text-align: right;
+  }
+}

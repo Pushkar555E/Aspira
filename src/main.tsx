@@ -1,3 +1,4 @@
+import { WeeklyReview } from "./WeeklyReview";
 import { LibraryPanel } from "./LibraryPanel";
 import { Sharing } from "./Sharing";
 import { SyncPanel } from "./SyncPanel";
@@ -936,7 +937,7 @@ function App({ db, profile, profiles, initial, switchTo, preserve }: Session) {
               />
             </>
           )}
-          {view === "Rewards" && <Rewards tasks={tasks} />}
+          {view === "Rewards" && <Rewards tasks={tasks} today={now.day} />}
           {view === "Sharing" && (
             <Sharing
               key={profile.id}
@@ -971,23 +972,23 @@ function App({ db, profile, profiles, initial, switchTo, preserve }: Session) {
             go={go}
             backup={() => setModal("backup")}
           />
-          {view === "Analytics" && (
-            <section className="card">
-              <h2>Daily progress</h2>
-              <p>
-                {label(day)} ·{" "}
-                {daily.length
-                  ? done +
-                    " of " +
-                    daily.length +
-                    " completed (" +
-                    Math.round((100 * done) / daily.length) +
-                    "%)"
-                  : "No tasks scheduled"}
-              </p>
-              <button onClick={() => go("Calendar")}>Choose day</button>
-            </section>
-          )}
+          <WeeklyReview
+            key={"weekly-" + space}
+            visible={view === "Analytics"}
+            tasks={tasks}
+            day={day}
+            today={now.day}
+            choose={date}
+            calendar={() => go("Calendar")}
+            saving={saving}
+            notes={settings.notes ?? []}
+            save={(note) =>
+              commit([...plan.tasks], "Review saved in Library", {
+                ...settings,
+                notes: [note, ...(settings.notes ?? [])],
+              })
+            }
+          />
           {agenda && (
             <div className={all ? "" : "grid"}>
               <section className="card agenda">

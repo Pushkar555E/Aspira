@@ -28,7 +28,7 @@ See the [release review](RELEASE-REVIEW.md) for accessibility, security, perform
 
 ## Modules and local file exchange
 
-Open **More → Modules** to switch Study, Discover, Assistant or Rewards on or off per workspace. Disabling Discover hides its Inbox items and assistant mode while preserving explicit watches. Turning off Study hides its PDF tools. Calendar and Tasks still show saved blocks. Changing modules can close unsaved drafts or chat. Rewards is off by default and calculates completion milestones from current tasks.
+Open **More → Modules** to switch Study, Discover, Assistant or Rewards on or off per workspace. Disabling Discover hides its Inbox items and assistant mode while preserving explicit watches. Turning off Study hides its PDF tools. Calendar and Tasks still show saved blocks. Changing modules can close unsaved drafts or chat. Rewards is off by default and calculates streaks, badges and completion milestones from current tasks.
 
 Under **File permissions**, choose a read format and select a local file up to 1 MiB and 1,000 tasks. Review conflicts, ignored fields and skipped entries. Overlaps start unchecked. Grant permission to add the selected tasks, then import. Changes to the selection clear that approval. The batch uses one undo step. Compare the preview before applying. A matching title, date and time counts as a duplicate. Changed calendar entries with the same UID as a previously imported block are skipped for manual review.
 
@@ -187,7 +187,7 @@ Restore accepts v0.1/v0.2 task exports and version 3 through 10 backups up to 50
 
 ## Navigation
 
-Today, Calendar, Study and Tasks share one schedule. Study shows only study tasks across dates. Assistant opens local conflict review. Analytics counts completed tasks for the selected day. Use More for secondary screens and the bell for Inbox. Future tools explain their limits. Browser Back, Forward and bookmarks use hash routes.
+Today, Calendar, Study and Tasks share one schedule. Study shows only study tasks across dates. Assistant opens local conflict review. Analytics compares weekly completion and shows tasks for the selected day. Use More for secondary screens and the bell for Inbox. Future tools explain their limits. Browser Back, Forward and bookmarks use hash routes.
 
 The HTTPS deployment caches its public shell after a successful first visit at the site root. Keep a standalone copy for reliable offline access. The hosted site starts with separate browser storage. To transfer your plan, export it from My workspace in the old copy and restore it in My workspace on the new one. A website update does not upload or sync your tasks.
 
@@ -253,3 +253,11 @@ Open **Library** on desktop or **More → Library** on mobile. Search across the
 - **Templates** stores reusable starting points. Choose **Save as template** in the editor. **Use template** starts a separate draft with unchecked items.
 - **PDF** searches up to 200 extracted topic lines from one local text PDF (15 MB and 100 pages maximum). Choose **Note on this page** to keep its title and reference. For scanned pages use Study. Choose the original file again from the saved note to verify it and open the referenced page. Page navigation depends on your PDF viewer.
 - Save up to 300 entries per workspace, each with up to 10,000 text characters and 50 checklist items. Save before leaving. JSON backups contain readable entries and can include undo history. Optional encrypted Sync includes the library and still has a 256,000-byte limit for the entire workspace. Keep separate backups, especially for large collections. Shared task checklists exclude library content. Original PDF files remain on your device.
+
+## Weekly reviews
+
+Choose **More → Analytics**. Use the arrows to move by week or **This week** to return to today. Select a day in the chart to see tasks and open that date in Calendar. The chart shows completed tasks out of scheduled tasks, Monday through Sunday. Weekly comparisons use rounded percentages and include future days. Minutes add up each completed block’s scheduled duration, including overlaps. They do not measure time spent.
+
+Choose **Review this week** to reflect on the week in view. Your summary updates with the plan until saved. A draft stays attached to its original week as you navigate. Save it to Library before reloading or switching workspaces. Each saved review is a separate note with the same backup, undo and optional private sync behavior as other notes.
+
+For optional badges, enable **Rewards** in **More → Modules** and open **More → Rewards**. A streak counts consecutive scheduled dates with at least one completed task, through today or yesterday. Future dates are excluded. Editing, moving or removing tasks can change these results. Disabling Rewards hides them and preserves tasks and saved reviews.

@@ -1,13 +1,13 @@
 {
   "name": "aspira",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "An offline-first planner for study, tasks and event discovery.",
   "private": true,
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "test": "node test.mjs && node handoff-test.mjs && node notify-test.mjs && node sync-test.mjs && node library-test.mjs",
+    "test": "node test.mjs && node handoff-test.mjs && node notify-test.mjs && node sync-test.mjs && node library-test.mjs && node progress-test.mjs",
     "handoff": "node handoff.mjs",
     "preview": "vite preview",
     "dev": "vite",
