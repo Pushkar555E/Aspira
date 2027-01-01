@@ -695,9 +695,10 @@ export function ExportCalendar({
     last = offset(first, 6);
   const week = tasks.filter((t) => t.date >= first && t.date <= last);
   const [error, setError] = useState("");
+  const [alarms, setAlarms] = useState(false);
   function save(list: Task[], name: string) {
     try {
-      const data = calendar(list, space, new Date());
+      const data = calendar(list, space, new Date(), alarms);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
         new Blob([data], { type: "text/calendar;charset=utf-8" }),
@@ -715,6 +716,21 @@ export function ExportCalendar({
       <small>
         {first} – {last} · {week.length} blocks
       </small>
+      <label className="fixed">
+        <input
+          type="checkbox"
+          checked={alarms}
+          onChange={(e) => setAlarms(e.target.checked)}
+        />
+        Include reminder alarms
+      </label>
+      {alarms && (
+        <small>
+          Only future reminders on unfinished tasks. Import the file in a
+          calendar that supports alarms. Its notifications and privacy settings
+          apply. Later edits do not sync.
+        </small>
+      )}
       <button disabled={!week.length} onClick={() => save(week, first)}>
         <Download />
         Export week (.ics)

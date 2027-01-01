@@ -33,7 +33,8 @@ Switch to **My workspace** when you want to start your own plan.
 | **Goals** | Break goals into milestones, set prerequisites, and reschedule missed work without moving completed tasks. |
 | **Assistant** | Use on-device commands like `Add Reading tomorrow at 9 AM for 45 minutes`. Review the proposed change before applying it. |
 | **Local AI** | Explore a goal, answer follow-up questions and preview a study block before adding it. Profile context is optional for each chat. |
-| **Discover & Inbox** | Find FOSS United events and [Hack Club Hackathons](https://hackathons.hackclub.com/). Watch public registration links and review the hourly report. Set deadline reminders and quiet hours. |
+| **Reminders** | Enable personal browser reminders, export calendar alarms or prepare an optional [private email or Telegram script](docs/GUIDE.md#optional-automatic-email-or-telegram-alerts) for public event updates. |
+| **Discover & Inbox** | Find FOSS United events and [Hack Club Hackathons](https://hackathons.hackclub.com/). Watch public registration links and review the scheduled report. Set deadline reminders and quiet hours. |
 | **Import & export** | Preview supported CSV, XLSX, Markdown, ICS and chat JSON files. Check duplicates and overlaps, export calendar blocks, or back up a workspace as JSON. |
 
 The assistant defaults to offline commands. **Assistant → Local AI** offers optional English conversation on [compatible desktop Chrome installations](https://developer.chrome.com/docs/ai/prompt-api). The initial model download can take several GB. No API key is needed. Discover includes fictional examples for testing. In **Discover → Upcoming**, choose **Check live events**. Use **Load report** to see scheduled checks, or subscribe to the [public RSS feed](https://aspira-eta.vercel.app/api/v1/updates?format=rss) for updates while Aspira is closed. Optional browser alerts run while Upcoming stays visible. Confirm availability with the organizer.

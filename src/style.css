@@ -1803,3 +1803,35 @@ header button[aria-label="Inbox"] {
 .monitor h3 {
   margin-top: 16px;
 }
+
+.delivery details {
+  margin-top: 18px;
+}
+.delivery label:not(.fixed) {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.delivery input:not([type="checkbox"]),
+.delivery select {
+  width: 100%;
+  min-width: 0;
+}
+.delivery .fixed {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  align-items: center;
+}
+.delivery li {
+  margin-bottom: 10px;
+}
+.delivery a {
+  color: var(--brand);
+}
+.exports .fixed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}

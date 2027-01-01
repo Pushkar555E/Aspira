@@ -396,8 +396,8 @@ export function Discover({
           </button>
         </div>
         <p>
-          The public monitor checks events hourly. Your saved watches stay on
-          this device. No automatic signups.
+          Public checks are scheduled hourly. Your saved watches stay on this
+          device. No automatic signups.
         </p>
         <div className="event-actions">
           <button

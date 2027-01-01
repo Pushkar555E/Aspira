@@ -146,7 +146,7 @@ export function BackgroundEvents({
   return (
     <section className="card public-events monitor">
       <div className="row">
-        <h2>Hourly event report</h2>
+        <h2>Scheduled event report</h2>
         <button className="selected" disabled={busy} onClick={load}>
           {busy
             ? "Checking report…"
@@ -164,7 +164,8 @@ export function BackgroundEvents({
         >
           Hack Club Hackathons
         </a>
-        . Scheduled checks continue when Aspira is closed. Runs can be delayed.
+        . Checks are scheduled hourly, even with Aspira closed. Runs can be
+        delayed by several hours.
       </p>
       <details>
         <summary>Get automatic alerts</summary>
@@ -205,7 +206,9 @@ export function BackgroundEvents({
         <>
           <p>
             Last run · {time(report.at)}
-            {now - report.at > 6 * interval ? " · Stale report" : ""}
+            {now - report.at > 6 * interval
+              ? " · Stale report. Verify organizer pages directly."
+              : ""}
           </p>
           <small>
             FOSS United · {report.sources.foss.ok ? "Checked" : "Unavailable"} ·{" "}

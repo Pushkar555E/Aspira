@@ -1,3 +1,4 @@
+import { ReminderPanel, useReminders } from "./ReminderPanel";
 import { ProfilePanel } from "./ProfilePanel";
 import { personal, classesOn, duringClass, type Learner } from "./learner";
 import { ModulePanel, Rewards } from "./ModulePanel";
@@ -144,6 +145,12 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
   const listings = modules.Discover ? (settings.listings ?? []) : [];
   const checkedAt = Date.now();
   const alerts = settings.alerts ?? defaultAlerts;
+  const sessionAlerts = useReminders(
+    plan.tasks.filter((t) => modules.Study || t.kind !== "Study"),
+    listings,
+    alerts.quiet,
+    checkedAt,
+  );
   const dueCount =
     notices(listings, checkedAt).filter(
       (n) =>
@@ -836,6 +843,11 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
           )}
           {view === "Inbox" && (
             <>
+              <ReminderPanel
+                session={sessionAlerts}
+                quiet={alerts.quiet}
+                discover={modules.Discover}
+              />
               <AlertPanel
                 alerts={alerts}
                 now={checkedAt}
@@ -854,7 +866,12 @@ function App({ db, profile, profiles, initial, switchTo }: Session) {
                 rows={listings}
                 space={space}
               />
-              <Inbox tasks={tasks} open={open} now={currentTime} />
+              <Inbox
+                tasks={tasks}
+                open={open}
+                now={currentTime}
+                study={modules.Study}
+              />
             </>
           )}
           {view === "Discover" && (

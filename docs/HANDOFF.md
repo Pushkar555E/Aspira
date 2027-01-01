@@ -1,4 +1,4 @@
-# Aspira v0.16 handoff
+# Aspira v0.17 handoff
 
 ## Run without a cloud account
 
@@ -25,7 +25,7 @@ On other platforms use npm in place of npm.cmd. Open the local address printed b
 
 ## Data and recovery
 
-Version 0.16 keeps database version 5 and writes backup schema 10. JSON exports contain version, workspace ID (space), name and plan. The plan includes tasks, a revision, optional settings and at most one previous task and settings snapshot. Settings can include goals, module choices, reminders, alert test results, event evidence and assistant preferences, plus an optional private learner profile. File references can include filenames, page numbers and hashes. PDFs and temporary grants are excluded.
+Version 0.17 keeps database version 5 and writes backup schema 10. JSON exports contain version, workspace ID (space), name and plan. The plan includes tasks, a revision, optional settings and at most one previous task and settings snapshot. Settings can include goals, module choices, reminders, alert test results, event evidence and assistant preferences, plus an optional private learner profile. File references can include filenames, page numbers and hashes. PDFs and temporary grants are excluded.
 
 Export each workspace before moving it. To migrate, restore the matching JSON into a fresh profile, compare task counts, dates and settings, then verify offline reload before retiring the original. Older exports are validated by src/storage.ts. ICS is a calendar exchange format and CSV is a one-way task import. Neither restores a full workspace. See [private data guidance](../SECURITY.md).
 
@@ -55,4 +55,4 @@ The owner delegated license selection for this handoff. The [MIT License](../LIC
 
 [Third-party notices](../THIRD-PARTY.txt) accompany both builds and are available offline in Settings. The test suite compares them with installed license files. Build tools and optional QA packages are separate from the app. The Fold mark and generated tram illustration are project assets. No trademark clearance or exclusive naming rights are claimed. Aspira remains a working name. Review the name, artwork provenance, repository history and private reporting channel before a broader public launch.
 
-Scope is local-first personal planning. Both builds include Tesseract English OCR. The hosted content security policy permits WebAssembly compilation for the local OCR worker. Keep the bundled license notices. For the optional browser model, see [Local AI](GUIDE.md#local-ai). The model is supplied by a compatible browser and excluded from the ZIP. Live public listings require the Vercel function in api/v1/events.js. Static copies retain manual tracking. The hourly public report and RSS depend on api/v1/updates.js and the public GitHub monitor. Forks do not run the scheduled workflow by default. No private data sync, external accounts or Atlas imports are enabled. Physical Android, native zoom and screen-reader verification remain open.
+Scope is local-first personal planning. Both builds include Tesseract English OCR. The hosted content security policy permits WebAssembly compilation for the local OCR worker. Keep the bundled license notices. For the optional browser model, see [Local AI](GUIDE.md#local-ai). The model is supplied by a compatible browser and excluded from the ZIP. Live public listings require the Vercel function in api/v1/events.js. Static copies retain manual tracking. The hourly public report and RSS depend on api/v1/updates.js and the public GitHub monitor. Forks do not run the scheduled workflow by default. The optional email and Telegram templates in notify/ run only after installation in a private Apps Script project. Never commit a configured download or credentials. No private data sync, external accounts or Atlas imports are enabled by default. Physical Android, native zoom and screen-reader verification remain open.

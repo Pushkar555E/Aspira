@@ -34,7 +34,12 @@ function instant(day: string, m: number) {
     );
   return stamp(d);
 }
-export function calendar(tasks: Task[], workspace: string, now: Date) {
+export function calendar(
+  tasks: Task[],
+  workspace: string,
+  now: Date,
+  alarms = false,
+) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -51,6 +56,20 @@ export function calendar(tasks: Task[], workspace: string, now: Date) {
       "DTEND:" + instant(t.date, t.end),
       "SUMMARY:" + escapeText(t.title),
       "CLASS:PRIVATE",
+      ...(alarms &&
+      !t.done &&
+      t.remind !== undefined &&
+      +new Date(t.date + "T" + formatMinute(t.start) + ":00") -
+        t.remind * 60000 >
+        +now
+        ? [
+            "BEGIN:VALARM",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:Aspira reminder",
+            "TRIGGER:" + (t.remind === 0 ? "PT0M" : "-PT" + t.remind + "M"),
+            "END:VALARM",
+          ]
+        : []),
       "END:VEVENT",
     );
   }

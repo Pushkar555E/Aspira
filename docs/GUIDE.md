@@ -44,9 +44,27 @@ Version 9 backups include module settings and exclude temporary file permissions
 
 ## Alerts
 
-Open **Inbox → Quiet hours** to pause the bell during a daily interval in your device time zone. This is off by default. The bell refreshes about every 30 seconds while open. Inbox remains readable. A 23:00 reminder during 22:00–07:00 quiet hours counts again at 07:00 if still outstanding. No browser push or unattended delivery is enabled.
+Open **Inbox → Quiet hours** to pause the bell during a daily interval in your device time zone. This is off by default. The bell refreshes about every 30 seconds while open. Inbox remains readable. A 23:00 reminder during 22:00–07:00 quiet hours counts again at 07:00 if still outstanding. Personal alerts and external delivery are off by default.
 
 Under **Test delivery**, simulate success, failure or a timeout without contacting any provider. After a failure, retry manually when the delay expires. Delays double from 30 seconds up to one hour. A timeout leaves the outcome uncertain and blocks a duplicate attempt. Clear the simulated result to start a new test. Backup version 8 includes each workspace's hours and latest test result. The database schema is unchanged.
+
+### Personal reminders and calendar alarms
+
+Open **Inbox → Enable personal reminders** on the hosted site and grant browser notification permission if desired. Keep one tab open. The setting applies to the current workspace until you stop it, reload or switch workspaces. Every 30 seconds, Aspira checks new task reminders, unfinished Study sessions, current registration openings and enabled deadline reminders. Quiet hours delay eligible alerts. An expired task reminder cannot trigger a late start alert. The Inbox shows unfinished Study sessions for 24 hours. Background tabs can be suspended by the browser. Alert text omits task and event titles.
+
+For reminders with Aspira closed, set **Inbox reminder (minutes before)** on the task. In Calendar, enable **Include reminder alarms** and export the week or all tasks. Only future reminder times on unfinished tasks receive display alarms. Import the file into a calendar that supports [iCalendar alarms](https://www.rfc-editor.org/rfc/rfc5545#section-3.6.6). Check one example. The receiving calendar can ignore imported alarms, sync titles to its service or use its own quiet hours. Later edits and completion do not update exported files. Repeated imports can duplicate appointments.
+
+### Optional automatic email or Telegram alerts
+
+**Inbox → Telegram or email when Aspira is closed** generates an editable script for a private [Google Apps Script](https://script.google.com/) project. No account is connected by the download. The script checks the shared public report about once an hour. It cannot access your local watches, tasks, PDFs or private study schedule.
+
+1. Pick one channel and at least one type of change. Use a city substring and comma-separated keywords to match any word in event titles. Blank fields match everything. The downloaded file includes these choices, your quiet hours and device time zone. Do not put credentials in these fields.
+2. Open the .gs file in a text editor. Review it and paste the code into a new, unshared Apps Script project. Save without publishing. Google processes the configuration, script state and public report.
+3. Email only sends to the Google account installing the trigger. For Telegram, start your own bot and set ASPIRA_BOT_TOKEN and ASPIRA_CHAT_ID in **Project Settings → Script Properties**. Only a positive private chat ID is accepted. Verify the destination. Google stores the credentials and Telegram processes the chat ID and generic text. Keep paid broadcasts disabled.
+4. Run **installAlerts** and review the permissions. The script checks the destination and report before enabling a time trigger. Only later changes qualify. Each run can deliver one generic message. A matching event never guarantees a seat or free entry. Both the public check and delivery schedule can be delayed. The script rejects reports older than 12 hours and ignores changes older than 24 hours or expired events.
+5. Check **Executions** for failures. Explicit transient rejections back off for up to three retries. Uncertain delivery stops automatic retries. Check the destination before reinstalling. Run **stopAlerts** to remove the trigger and delivery state. Delete any script properties containing credentials when disconnecting. To change quiet hours, filters or the destination, stop the existing script and replace it before reinstalling.
+
+This setup uses [Apps Script quotas](https://developers.google.com/apps-script/guides/services/quotas) and the [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage) with paid broadcasts disabled. Use a free personal account. No paid fallback runs if limits are reached. A local simulation is available through **npm test**. No live provider delivery is required to test the application.
 
 ### Optional private Telegram pilot
 
@@ -123,7 +141,7 @@ Open **Assistant** and choose Study or Discover. Type **Help** to see examples. 
 | I have 30 minutes today | Keeps whole unfinished blocks that fit. Looks up to seven days ahead for the rest. If no safe arrangement fits, nothing moves. |
 | Show events | Discover searches upcoming events already in this workspace. Includes locally tracked listings. |
 
-Check the proposal before applying. Cancel leaves the plan untouched. Undo restores the previous plan. Choose the exact task in Tasks when several titles match. Inbox reminders follow a task when it moves and disappear on completion. The bell count refreshes while the app is open. There is no background or external delivery.
+Check the proposal before applying. Cancel leaves the plan untouched. Undo restores the previous plan. Choose the exact task in Tasks when several titles match. Inbox reminders follow a task when it moves and disappear on completion. The bell count refreshes while the app is open. For calendar alarms and the optional browser session, see Personal reminders above.
 
 Choose **More → Memory** to change the assistant name, tone, detail, or greeting and summary language. Hindi is available for selected replies. Commands and controls use English. Manual saves only form edits. Review, the default, asks before saving a preference. Automatic is opt-in and limited to explicit session-length or event-keyword requests such as “I prefer 45 minute sessions” and “I prefer events about cloud”. Pausing uses defaults. Clear a field to forget one value, or use Forget all. Preference changes preserve task undo. Previously downloaded backups retain their original contents.
 

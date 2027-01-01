@@ -1,3 +1,4 @@
+import { localInstant } from "./discovery";
 import { LocalChat } from "./LocalChat";
 import { initialModules } from "./modules";
 import { useState, useRef, useEffect } from "react";
@@ -448,6 +449,7 @@ export function Memory({
 }
 
 export function Inbox({
+  study,
   tasks,
   open,
   now,
@@ -455,7 +457,16 @@ export function Inbox({
   tasks: Task[];
   open: (t: Task) => void;
   now: Date;
+  study: boolean;
 }) {
+  const missed = study
+    ? tasks.filter((t) => {
+        const end = localInstant(t.date, t.end);
+        return (
+          t.kind === "Study" && !t.done && end <= +now && +now - end < 86400000
+        );
+      })
+    : [];
   const reminders = tasks
     .flatMap((t) => {
       const at = reminderAt(t);
@@ -470,8 +481,18 @@ export function Inbox({
       </h2>
       <p>
         Reminders appear here while Aspira is open. They follow moved tasks and
-        disappear on completion. No background messages are sent.
+        disappear on completion.
       </p>
+      {!!missed.length && (
+        <>
+          <h3>Unfinished study in the last 24 hours</h3>
+          {missed.map((t) => (
+            <button key={t.id} className="reminder" onClick={() => open(t)}>
+              {describe(t)}
+            </button>
+          ))}
+        </>
+      )}
       {!reminders.length && (
         <p>No reminders yet. Add one in a task or ask the assistant.</p>
       )}
