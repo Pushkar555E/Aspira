@@ -27,6 +27,7 @@ Switch to **My workspace** when you want to start your own plan.
 
 | Tool | What you can do |
 | --- | --- |
+| [Library](docs/GUIDE.md#library) | Search notes, tasks and syllabus topics. Save page references and reuse checklists as templates. |
 | [Shared checklists](docs/GUIDE.md#shared-checklists) | Invite viewers or editors to a separate encrypted copy of selected tasks. Use your owner code to manage up to ten invitations independently. |
 | **Profile** | Use guided questions or a form to save goals, class hours and event preferences. Try `Plan my focus` in Assistant to preview a study slot. |
 | **Today & Calendar** | See your remaining workload, spot overlaps, and preview changes around fixed commitments. |

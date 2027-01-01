@@ -32,6 +32,8 @@ const summary = (p: Plan) =>
   " done · " +
   (p.settings?.goals.length ?? 0) +
   " goals · " +
+  (p.settings?.notes?.length ?? 0) +
+  " library entries · " +
   (p.settings?.listings?.length ?? 0) +
   " events";
 function explain(error: unknown) {
@@ -271,9 +273,9 @@ export function SyncPanel({
         <>
           <p>
             One account key per workspace. Your browser encrypts tasks, goals,
-            profile, settings, event history and PDF references before sending
-            them to Aspira’s private Vercel Blob store. Original PDFs, chat,
-            undo history and the account key stay off the server.
+            library notes, profile, settings, event history and PDF references
+            before sending them to Aspira’s private Vercel Blob store. Original
+            PDFs, chat, undo history and the account key stay off the server.
           </p>
           <small>
             Optional · 256 KB per copy. Keep a separate backup. The free service

@@ -17,6 +17,19 @@ export function validDay(day: unknown): day is string {
   const date = new Date(day + "T00:00:00Z");
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === day;
 }
+function validSource(source: Task["source"]) {
+  return (
+    source === undefined ||
+    (!!source &&
+      typeof source.name === "string" &&
+      source.name.length <= 512 &&
+      Number.isInteger(source.page) &&
+      source.page >= 1 &&
+      source.page <= 100 &&
+      typeof source.digest === "string" &&
+      /^[0-9a-f]{64}$/.test(source.digest))
+  );
+}
 function validTasks(rows: unknown): rows is Task[] {
   return (
     Array.isArray(rows) &&
@@ -38,15 +51,7 @@ function validTasks(rows: unknown): rows is Task[] {
         t.end < 1440 &&
         (t.remind === undefined ||
           (Number.isInteger(t.remind) && t.remind >= 0 && t.remind <= 1440)) &&
-        (t.source === undefined ||
-          (t.source &&
-            typeof t.source.name === "string" &&
-            t.source.name.length <= 512 &&
-            Number.isInteger(t.source.page) &&
-            t.source.page >= 1 &&
-            t.source.page <= 100 &&
-            typeof t.source.digest === "string" &&
-            /^[0-9a-f]{64}$/.test(t.source.digest))),
+        validSource(t.source),
     ) &&
     new Set(rows.map((t) => t.id)).size === rows.length
   );
@@ -56,6 +61,31 @@ function validSchedule(tasks: Task[], s: Settings = base) {
     typeof v === "string" && !!v.trim() && v.length <= 100;
   if (
     !s ||
+    (s.notes !== undefined &&
+      (!Array.isArray(s.notes) ||
+        s.notes.length > 300 ||
+        !s.notes.every(
+          (n) =>
+            n &&
+            text(n.id) &&
+            text(n.title) &&
+            typeof n.body === "string" &&
+            n.body.length <= 10000 &&
+            typeof n.template === "boolean" &&
+            validSource(n.source) &&
+            (n.taskId === undefined || typeof n.taskId === "string") &&
+            Array.isArray(n.checks) &&
+            n.checks.length <= 50 &&
+            n.checks.every(
+              (c) =>
+                c &&
+                typeof c.text === "string" &&
+                !!c.text.trim() &&
+                c.text.length <= 200 &&
+                typeof c.done === "boolean",
+            ),
+        ) ||
+        new Set(s.notes.map((n) => n.id)).size !== s.notes.length)) ||
     (s.learner !== undefined && !validLearner(s.learner)) ||
     (s.modules !== undefined && !validModules(s.modules)) ||
     (s.alerts !== undefined && !validAlerts(s.alerts)) ||

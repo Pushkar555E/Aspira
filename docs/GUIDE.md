@@ -244,3 +244,12 @@ On the HTTPS site, open a personal workspace and choose **More → Sharing**. No
 6. **Delete checklist for everyone** deletes the shared copy and ends all access. Previously viewed or downloaded copies cannot be recalled.
 
 Private tasks never change through Sharing. Checklists exist independently from Sync and local backups. Deleting a sync account or clearing a workspace leaves checklists in place. Revoke each separately before discarding its owner code. Lost codes cannot be reset. Free storage limits can temporarily interrupt access.
+
+## Library
+
+Open **Library** on desktop or **More → Library** on mobile. Search across the four tabs. The count on each tab shows how many entries match.
+
+- **Notes** saves text and checklists. Use **Tasks → Add linked note** to keep a task reference. Removing the task leaves your note intact. Use Undo immediately after a mistaken edit or deletion.
+- **Templates** stores reusable starting points. Choose **Save as template** in the editor. **Use template** starts a separate draft with unchecked items.
+- **PDF** searches up to 200 extracted topic lines from one local text PDF (15 MB and 100 pages maximum). Choose **Note on this page** to keep its title and reference. For scanned pages use Study. Choose the original file again from the saved note to verify it and open the referenced page. Page navigation depends on your PDF viewer.
+- Save up to 300 entries per workspace, each with up to 10,000 text characters and 50 checklist items. Save before leaving. JSON backups contain readable entries and can include undo history. Optional encrypted Sync includes the library and still has a 256,000-byte limit for the entire workspace. Keep separate backups, especially for large collections. Shared task checklists exclude library content. Original PDF files remain on your device.

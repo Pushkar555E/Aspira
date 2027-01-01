@@ -103,8 +103,6 @@ export function Navigation({ modules, view, go }: Props) {
 }
 
 const upcoming = {
-  Library:
-    "Notes, files and PDF search are planned. For now, search your task titles.",
   Automations:
     "No background jobs are running. Schedule changes require your review.",
 };
@@ -164,9 +162,7 @@ export function Panel({
     <section className="card">
       <h2>{view === "Inbox" ? "All quiet" : "Planned feature"}</h2>
       <p>{upcoming[view as keyof typeof upcoming]}</p>
-      <button onClick={() => go(view === "Library" ? "Tasks" : "Today")}>
-        {view === "Library" ? "View tasks" : "View agenda"}
-      </button>
+      <button onClick={() => go("Today")}>View agenda</button>
     </section>
   );
 }

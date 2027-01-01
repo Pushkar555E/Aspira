@@ -1909,3 +1909,70 @@ header button[aria-label="Inbox"] {
 .sharing .invitations .event-actions {
   margin-bottom: 0;
 }
+
+.notebook {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.notebook .book-head,
+.notebook .book-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+}
+.notebook .book-check {
+  justify-content: flex-start;
+  margin: 10px 0;
+  flex-wrap: nowrap;
+}
+.notebook .book-check input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--brand);
+}
+.notebook .book-search {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.notebook input,
+.notebook textarea,
+.notebook .book-head label {
+  min-width: 0;
+  max-width: 100%;
+}
+.notebook .book-head label {
+  flex: 1;
+}
+.notebook .event-actions {
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.notebook [aria-pressed="true"] {
+  background: var(--pale);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.notebook article {
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+}
+.notebook article h3 {
+  margin: 0 0 6px;
+}
+.notebook .book-body {
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.notebook dialog {
+  max-height: 90dvh;
+  overflow: auto;
+}
+.notebook dialog textarea {
+  min-height: 110px;
+  resize: vertical;
+}

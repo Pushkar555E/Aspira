@@ -1,4 +1,4 @@
-# Aspira v0.20 handoff
+# Aspira v0.21 handoff
 
 ## Run without a cloud account
 
@@ -25,7 +25,7 @@ On other platforms use npm in place of npm.cmd. Open the local address printed b
 
 ## Data and recovery
 
-Version 0.20 keeps database version 5 and writes backup schema 10. JSON exports contain version, workspace ID (space), name and plan. The plan includes tasks, a revision, optional settings and at most one previous task and settings snapshot. Settings can include goals, module choices, reminders, alert test results, event evidence and assistant preferences, plus an optional private learner profile. File references can include filenames, page numbers and hashes. PDFs and temporary grants are excluded.
+Version 0.21 keeps database version 5 and writes backup schema 10. JSON exports contain version, workspace ID (space), name and plan. The plan includes tasks, a revision, optional settings and at most one previous task and settings snapshot. Settings can include goals, module choices, reminders, alert test results, event evidence and assistant preferences, plus an optional private learner profile. File references can include filenames, page numbers and hashes. PDFs and temporary grants are excluded.
 
 Export each workspace before moving it. To migrate, restore the matching JSON into a fresh profile, compare task counts, dates and settings, then verify offline reload before retiring the original. Older exports are validated by src/storage.ts. ICS is a calendar exchange format and CSV is a one-way task import. Neither restores a full workspace. See [private data guidance](../SECURITY.md).
 
@@ -64,3 +64,5 @@ Deploy api/v1/sync.js with the locked @vercel/blob SDK on the same HTTPS origin.
 Sharing uses the existing sync endpoint and private store under a separate shares/ prefix. The hosted UI needs HTTPS. Run node share-check.cjs after building for a local simulation. Keep production out of routine tests. No migration, new provider or extra scheduled job is required.
 
 Deploy the sharing API and browser build together. Phase 19 records with a single grant open directly. Subsequent updates preserve invitations in a members array. Keep the current API when rolling back the frontend to avoid losing access to additional invitations.
+
+Library entries use optional settings.notes in backup version 10. No migration is required. With Chrome and playwright-core available, run node library-check.cjs after building to check the standalone offline flow with a synthetic PDF.

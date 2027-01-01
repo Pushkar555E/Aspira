@@ -26,7 +26,17 @@ export type Goal = {
   due?: string;
   milestones: string[];
 };
+export type LibraryNote = {
+  id: string;
+  title: string;
+  body: string;
+  template: boolean;
+  checks: { text: string; done: boolean }[];
+  taskId?: string;
+  source?: Source;
+};
 export type Settings = {
+  notes?: LibraryNote[];
   goals: Goal[];
   assistant?: Preferences;
   modules?: Modules;

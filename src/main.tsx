@@ -1,3 +1,4 @@
+import { LibraryPanel } from "./LibraryPanel";
 import { Sharing } from "./Sharing";
 import { SyncPanel } from "./SyncPanel";
 import { ReminderPanel, useReminders } from "./ReminderPanel";
@@ -943,6 +944,17 @@ function App({ db, profile, profiles, initial, switchTo, preserve }: Session) {
               demo={profile.id === "demo"}
             />
           )}
+          {view === "Library" && (
+            <LibraryPanel
+              key={space}
+              tasks={tasks}
+              notes={settings.notes ?? []}
+              saving={saving}
+              save={(notes, notice) =>
+                commit([...plan.tasks], notice, { ...settings, notes })
+              }
+            />
+          )}
           <SyncPanel
             visible={view === "Sync"}
             profile={profile}
@@ -1236,14 +1248,16 @@ function App({ db, profile, profiles, initial, switchTo, preserve }: Session) {
             <>
               <p>
                 <strong>{profile.name}</strong> · {tasks.length} tasks ·{" "}
-                {settings.goals.length} goals
+                {settings.goals.length} goals · {settings.notes?.length ?? 0}{" "}
+                library entries
               </p>
               <p>
-                Stored in this browser only. Clearing site data can erase all
-                workspaces. JSON includes personal profiles, class times, event
-                listings, organizer links, module settings, preferences,
-                reminders, undo history and any PDF names, fingerprints and page
-                references. Original PDFs stay separate. Keep it private.
+                Stored locally unless you use Sync. Clearing site data can erase
+                local workspaces. JSON includes notes, templates, profiles,
+                class times, event listings, organizer links, module settings,
+                preferences, reminders, undo history and any PDF names,
+                fingerprints and page references. Original PDFs stay separate.
+                Keep it private.
               </p>
               <button
                 className="primary"
@@ -1301,7 +1315,9 @@ function App({ db, profile, profiles, initial, switchTo, preserve }: Session) {
                             backup.plan.tasks.length +
                             " tasks and " +
                             (backup.plan.settings?.goals.length ?? 0) +
-                            " goals? This also replaces the profile, event listings, capacity, modules, alerts and assistant preferences.",
+                            " goals and " +
+                            (backup.plan.settings?.notes?.length ?? 0) +
+                            " library entries? This also replaces the profile, event listings, capacity, modules, alerts and assistant preferences.",
                         )
                       ) {
                         if (

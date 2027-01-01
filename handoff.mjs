@@ -45,7 +45,7 @@ const files = [
   "handoff-test.mjs",
   "verify.py",
   "api/v1/sync.js",
-  "sync-test.mjs",
+  "sync-test.mjs","library-test.mjs","library-check.cjs",
   "sync-check.cjs","share-check.cjs",
   "api/v1/updates.js",
   "monitor.mjs",
