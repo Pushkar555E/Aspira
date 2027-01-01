@@ -1,3 +1,4 @@
+import { Sharing } from "./Sharing";
 import { SyncPanel } from "./SyncPanel";
 import { ReminderPanel, useReminders } from "./ReminderPanel";
 import { ProfilePanel } from "./ProfilePanel";
@@ -935,6 +936,13 @@ function App({ db, profile, profiles, initial, switchTo, preserve }: Session) {
             </>
           )}
           {view === "Rewards" && <Rewards tasks={tasks} />}
+          {view === "Sharing" && (
+            <Sharing
+              key={profile.id}
+              tasks={tasks}
+              demo={profile.id === "demo"}
+            />
+          )}
           <SyncPanel
             visible={view === "Sync"}
             profile={profile}

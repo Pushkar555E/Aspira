@@ -23,3 +23,5 @@ Serve only the generated dist directory over HTTPS. Keep project files, the Git 
 ## Optional private sync
 
 Treat the workspace key like a password. A holder can read, replace and delete the cloud copy. The browser derives separate authorization and encryption keys. Never log request headers, keys or bodies. A leaked bearer credential allows deletion or replacement even without decryption. Delete a compromised account and create a fresh one from a trusted local copy. Cloud encryption still requires trusting the served app and device. The host sees request metadata and ciphertext size. Per-instance rate limits cannot guarantee availability.
+
+Shared checklists use separate owner and invitation codes. Never send the owner code or a Sync key to recipients. One invitation grants its role to every holder. Revoke leaked invitations by deleting the checklist. Editors can replace the entire encrypted checklist, so keep originals privately. Revocation cannot erase content already delivered to a device. Cloud storage sees the role, hashed credentials and encrypted payload size.

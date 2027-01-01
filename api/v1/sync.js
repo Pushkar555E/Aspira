@@ -48,8 +48,28 @@ export function makeHandler(storage) {
         !/^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{24,}$/.test(payload))
     )
       return fail(400);
-    const name =
-      "accounts/" + createHash("sha256").update(token).digest("hex") + ".bin";
+    const shared = req.body?.scope === "share";
+    const hash = (value) => createHash("sha256").update(value).digest("hex");
+    const { id, grant, role } = req.body;
+    const owner = hash(token);
+    if (shared && !/^[a-f0-9]{64}$/.test(typeof id === "string" ? id : ""))
+      return fail(400);
+    let record;
+    if (shared && action === "create") {
+      if (
+        id !== owner ||
+        typeof grant !== "string" ||
+        !/^[a-f0-9]{64}$/.test(grant) ||
+        !["viewer", "editor"].includes(role)
+      )
+        return fail(403);
+      record = { grant, role };
+    }
+    if (shared && typeof payload === "string" && payload.length > 32000)
+      return fail(413);
+    const name = shared
+      ? "shares/" + id + ".bin"
+      : "accounts/" + createHash("sha256").update(token).digest("hex") + ".bin";
     try {
       if (action !== "create") {
         const prior = await storage.get(name, {
@@ -58,7 +78,31 @@ export function makeHandler(storage) {
         });
         if (!prior) return fail(404);
         const etag = prior.blob.etag;
-        if (action === "read") {
+        if (shared) {
+          if (prior.blob.size > 34000) {
+            await prior.stream.cancel();
+            return fail(413);
+          }
+          const saved = JSON.parse(await new Response(prior.stream).text());
+          const access =
+            id === owner ? "owner" : saved.grant === owner ? saved.role : null;
+          if (!access) return fail(404);
+          if (action === "read")
+            return res
+              .status(200)
+              .json({
+                version: etag,
+                payload: saved.payload,
+                access,
+                role: saved.role,
+              });
+          if (
+            access !== "owner" &&
+            (action !== "replace" || access !== "editor")
+          )
+            return fail(403);
+          record = { grant: saved.grant, role: saved.role };
+        } else if (action === "read") {
           if (prior.blob.size > 350000) {
             await prior.stream.cancel();
             return fail(413);
@@ -68,21 +112,25 @@ export function makeHandler(storage) {
             payload: await new Response(prior.stream).text(),
           });
         }
-        await prior.stream.cancel();
+        if (!shared) await prior.stream.cancel();
         if (!etag || version !== etag) return fail(409);
         if (action === "delete") {
           await storage.del(name, { ifMatch: etag });
           return res.status(200).json({ deleted: true });
         }
       }
-      const result = await storage.put(name, payload, {
-        access: "private",
-        addRandomSuffix: false,
-        contentType: "application/octet-stream",
-        ...(action === "create"
-          ? { allowOverwrite: false }
-          : { allowOverwrite: true, ifMatch: version }),
-      });
+      const result = await storage.put(
+        name,
+        shared ? JSON.stringify({ ...record, payload }) : payload,
+        {
+          access: "private",
+          addRandomSuffix: false,
+          contentType: "application/octet-stream",
+          ...(action === "create"
+            ? { allowOverwrite: false }
+            : { allowOverwrite: true, ifMatch: version }),
+        },
+      );
       return res.status(200).json({ version: result.etag });
     } catch (error) {
       if (

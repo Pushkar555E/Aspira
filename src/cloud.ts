@@ -68,7 +68,7 @@ export async function seal(account: Account, text: string) {
   );
   return "v1." + encode(iv) + "." + encode(new Uint8Array(encrypted));
 }
-export async function unseal(account: Account, payload: string): Promise<Plan> {
+export async function decryptText(account: Account, payload: string) {
   if (typeof payload !== "string" || payload.length > 350000)
     throw Error("Invalid snapshot");
   const [v, nonce, data, ...extra] = payload.split(".");
@@ -79,7 +79,10 @@ export async function unseal(account: Account, payload: string): Promise<Plan> {
     account.key,
     decode(data),
   );
-  const value = JSON.parse(new TextDecoder().decode(plain));
+  return new TextDecoder().decode(plain);
+}
+export async function unseal(account: Account, payload: string): Promise<Plan> {
+  const value = JSON.parse(await decryptText(account, payload));
   const plan = { rev: 0, tasks: value.tasks, settings: value.settings };
   if (value.schema !== 1 || !value.settings || !validPlan(plan))
     throw Error("Invalid snapshot");

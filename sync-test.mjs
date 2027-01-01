@@ -124,3 +124,57 @@ assert.equal(files.size, 0);
 console.log(
   "Cloud snapshot validation, ownership, private reads, concurrent writes and deletion passed",
 );
+
+import { ownerCode, keys, checklist } from "./src/share.ts";
+const items = checklist(plan.tasks);
+assert.deepEqual(Object.keys(items[0]), [
+  "title",
+  "date",
+  "start",
+  "end",
+  "done",
+]);
+assert.throws(() => checklist([]));
+assert.throws(() => checklist([{ ...items[0], start: -10 }]));
+assert.throws(() => checklist(Array(31).fill(items[0])));
+for (const role of ["viewer", "editor"]) {
+  const owner = await keys(ownerCode()),
+    guest = await keys(owner.invite);
+  const payload = await seal(owner.guest, JSON.stringify(items));
+  const share = (actor, action, version, id = owner.id) =>
+    call(actor, action, version, payload, {
+      socket: { remoteAddress: role },
+      body: {
+        scope: "share",
+        id,
+        grant: owner.grant,
+        role: action === "create" ? role : "editor",
+        action,
+        version,
+        payload,
+      },
+    });
+  const created = await share(owner, "create");
+  assert.equal(created.code, 200);
+  assert.equal((await share(guest, "read")).access, role);
+  assert.equal((await share(guest, "read", "", "0".repeat(64))).code, 404);
+  assert.equal((await share(b, "read")).code, 404);
+  assert.equal((await call(guest, "read")).code, 404);
+  assert.equal((await share(guest, "delete", created.version)).code, 403);
+  assert.equal(
+    (await share(guest, "replace", created.version)).code,
+    role === "editor" ? 200 : 403,
+  );
+  const version = (await share(owner, "read")).version;
+  assert.equal((await share(owner, "replace", version)).code, 200);
+  assert.equal((await share(owner, "replace", version)).code, 409);
+  assert.equal(
+    (await share(owner, "delete", (await share(owner, "read")).version)).code,
+    200,
+  );
+  assert.equal((await share(guest, "read")).code, 404);
+  assert.equal((await share(guest, "create")).code, 403);
+}
+console.log(
+  "Selected fields, guest isolation, roles, stale edits and revocation passed",
+);

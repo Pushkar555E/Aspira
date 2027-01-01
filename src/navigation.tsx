@@ -3,6 +3,7 @@ import { StorageReview } from "./StorageReview";
 import { enabled, type Modules } from "./modules";
 import {
   Cloud,
+  Share2,
   UserRound,
   House,
   Bot,
@@ -24,6 +25,7 @@ import {
 
 const icons = {
   Sync: Cloud,
+  Sharing: Share2,
   Profile: UserRound,
   Today: House,
   Assistant: Bot,
@@ -62,6 +64,7 @@ const secondary: View[] = [
   "Profile",
   "Memory",
   "Sync",
+  "Sharing",
   "Settings",
 ];
 const desktop: View[] = ["Calendar", "Goals", "Library"];

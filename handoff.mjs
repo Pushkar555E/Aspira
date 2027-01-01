@@ -46,7 +46,7 @@ const files = [
   "verify.py",
   "api/v1/sync.js",
   "sync-test.mjs",
-  "sync-check.cjs",
+  "sync-check.cjs","share-check.cjs",
   "api/v1/updates.js",
   "monitor.mjs",
   "notify/monitor.gs",

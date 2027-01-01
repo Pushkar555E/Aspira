@@ -1873,3 +1873,27 @@ header button[aria-label="Inbox"] {
   max-width: 100%;
   white-space: normal;
 }
+
+.sharing fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sharing .share-picker {
+  max-height: 19rem;
+  overflow: auto;
+}
+.sharing .share-task {
+  border-top: 1px solid var(--line);
+}
+.sharing .share-task input:not([type="checkbox"]) {
+  font-family: inherit;
+}
+.sharing h3 {
+  margin-top: 1.4rem;
+}
+.sharing li {
+  margin-bottom: 8px;
+}

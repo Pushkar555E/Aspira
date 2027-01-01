@@ -231,3 +231,14 @@ Local clock times, one task per same-day block, and suggestions for the first un
 4. Sign out when finished. Reloading or switching workspaces also ends the session. Deleting the cloud account leaves device copies intact. Clearing a local plan does not delete its cloud account.
 
 Sync covers tasks and settings, including private notes and preferences stored there. Undo history and original files stay out of sync. The browser encrypts the snapshot before upload. The 256,000-byte limit and shared free quota can interrupt sync. Keep independent backups and use local planning offline. Demo and standalone workspaces cannot connect.
+
+## Shared checklists
+
+On the HTTPS site, open a personal workspace and choose **More → Sharing**. No sync account is required.
+
+1. Select up to 30 tasks. Choose **Viewer** for reading or **Editor** for renaming and checking off items. Review every title, date, time and completion state. Remove anything sensitive before sharing. Times use the original clock without timezone conversion.
+2. Save the owner code privately. Upload the separate encrypted copy, then send only the invitation code through a trusted channel. Anyone with it gets the same access.
+3. Open either code under **Sharing**. Refresh to see other edits. If a save conflicts, refresh to compare, download your unencrypted draft before leaving, then load the newer copy and reapply any edits. Drafts live only on this screen.
+4. Reopen with the owner code and choose **Revoke access** to delete the checklist for all invitees. This blocks future reads. It cannot recall copies already seen. To change roles or invite a different group, create a new checklist.
+
+Private tasks never change through Sharing. Checklists exist independently from Sync and local backups. Deleting a sync account or clearing a workspace leaves checklists in place. Revoke each separately before discarding its owner code. Lost codes cannot be reset. Free storage limits can temporarily interrupt access.
