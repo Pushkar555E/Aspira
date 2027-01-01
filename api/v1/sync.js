@@ -32,7 +32,8 @@ export function makeHandler(storage) {
     if (!token) return fail(401);
     if (Number(req.headers["content-length"]) > 360000) return fail(413);
     const { action, version, payload } = req.body ?? {};
-    if (!["create", "read", "replace", "delete"].includes(action))
+    const manage = action === "manage" && req.body?.scope === "share";
+    if (!manage && !["create", "read", "replace", "delete"].includes(action))
       return fail(400);
     if (
       limited(
@@ -79,29 +80,64 @@ export function makeHandler(storage) {
         if (!prior) return fail(404);
         const etag = prior.blob.etag;
         if (shared) {
-          if (prior.blob.size > 34000) {
+          if (prior.blob.size > 48000) {
             await prior.stream.cancel();
             return fail(413);
           }
           const saved = JSON.parse(await new Response(prior.stream).text());
+          // Legacy records had a single invitation. Read them in place.
+          const members = saved.members ?? [
+            { grant: saved.grant, role: saved.role },
+          ];
           const access =
-            id === owner ? "owner" : saved.grant === owner ? saved.role : null;
+            id === owner
+              ? "owner"
+              : members.find((m) => m.grant === owner)?.role;
           if (!access) return fail(404);
           if (action === "read")
-            return res
-              .status(200)
-              .json({
-                version: etag,
-                payload: saved.payload,
-                access,
-                role: saved.role,
-              });
+            return res.status(200).json({
+              version: etag,
+              payload: saved.payload,
+              access,
+              role: members.find((m) => !m.note)?.role,
+              ...(access === "owner" ? { members } : {}),
+            });
           if (
             access !== "owner" &&
             (action !== "replace" || access !== "editor")
           )
             return fail(403);
-          record = { grant: saved.grant, role: saved.role };
+          if (manage) {
+            const next = req.body.members;
+            if (
+              !Array.isArray(next) ||
+              next.length > 10 ||
+              !next.every(
+                (m) =>
+                  m &&
+                  typeof m.grant === "string" &&
+                  /^[a-f0-9]{64}$/.test(m.grant) &&
+                  ["viewer", "editor"].includes(m.role) &&
+                  (m.note === undefined
+                    ? members.some((old) => !old.note && old.grant === m.grant)
+                    : typeof m.note === "string" &&
+                      m.note.length <= 800 &&
+                      /^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{24,}$/.test(
+                        m.note,
+                      )),
+              ) ||
+              new Set(next.map((m) => m.grant)).size !== next.length
+            )
+              return fail(400);
+            record = {
+              members: next.map(({ grant, role, note }) => ({
+                grant,
+                role,
+                note,
+              })),
+              payload: saved.payload,
+            };
+          } else record = { members };
         } else if (action === "read") {
           if (prior.blob.size > 350000) {
             await prior.stream.cancel();
@@ -121,7 +157,9 @@ export function makeHandler(storage) {
       }
       const result = await storage.put(
         name,
-        shared ? JSON.stringify({ ...record, payload }) : payload,
+        shared
+          ? JSON.stringify(manage ? record : { ...record, payload })
+          : payload,
         {
           access: "private",
           addRandomSuffix: false,

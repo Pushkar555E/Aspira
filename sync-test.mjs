@@ -178,3 +178,59 @@ for (const role of ["viewer", "editor"]) {
 console.log(
   "Selected fields, guest isolation, roles, stale edits and revocation passed",
 );
+
+import { newMember } from "./src/share.ts";
+const secret = ownerCode(),
+  admin = await keys(secret),
+  original = await keys(admin.invite);
+const extra = await newMember(secret, "Private label", "editor"),
+  member = await keys(extra.code);
+const current = await seal(admin.guest, JSON.stringify(items));
+const access = (actor, action, version, members) =>
+  call(actor, action, version, current, {
+    socket: { remoteAddress: "members" },
+    body: {
+      scope: "share",
+      id: admin.id,
+      action,
+      version,
+      members,
+      payload: current,
+      role: "viewer",
+      grant: admin.grant,
+    },
+  });
+const legacy = await access(admin, "create");
+const old = (await access(admin, "read")).members;
+const { grant, note, role } = extra;
+assert(!note.includes("Private label"));
+assert.equal((await access(original, "manage", legacy.version, [])).code, 403);
+assert.equal(
+  (await access(admin, "manage", legacy.version, Array(11).fill(old[0]))).code,
+  400,
+);
+assert.equal(
+  (await access(admin, "manage", legacy.version, [...old, ...old])).code,
+  400,
+);
+const added = await access(admin, "manage", legacy.version, [
+  ...old,
+  { grant, note, role },
+]);
+assert.equal(added.code, 200);
+assert.equal((await access(admin, "manage", legacy.version, [])).code, 409);
+assert.equal((await access(member, "read")).members, undefined);
+assert.equal((await access(member, "manage", added.version, [])).code, 403);
+const reduced = await access(admin, "manage", added.version, [
+  { grant, note, role: "viewer" },
+]);
+assert.equal((await access(original, "read")).code, 404);
+assert.equal((await access(member, "replace", reduced.version)).code, 403);
+assert.equal((await access(member, "read")).payload, current);
+const empty = await access(admin, "manage", reduced.version, []);
+assert.equal((await access(member, "read")).code, 404);
+assert.equal((await access(admin, "read")).payload, current);
+assert.equal((await access(admin, "delete", empty.version)).code, 200);
+console.log(
+  "Legacy grants, invitation limits, role isolation, stale management and selective removal passed",
+);

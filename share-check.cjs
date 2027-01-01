@@ -36,7 +36,11 @@ const { chromium } = require("playwright-core"),
         const data = req.postDataJSON(),
           headers = await req.allHeaders();
         assert.equal(data.scope, "share");
-        assert(!/Synthetic|own1\.|join1\./.test(req.postData()));
+        assert(
+          !/Synthetic|Private partner|own1\.|join2\.|join1\./.test(
+            req.postData(),
+          ),
+        );
         if (hosted) {
           const response = await r.fetch({ maxRedirects: 0 });
           console.log(data.action, response.status());
@@ -118,7 +122,7 @@ const { chromium } = require("playwright-core"),
         .inputValue();
       await a.click("Close checklist");
       await a.join(owner);
-      await a.btn("Revoke access").waitFor();
+      await a.btn("Delete checklist for everyone").waitFor();
       await g.join(invite);
       await g.btn("Refresh checklist").waitFor();
       await g.p.setViewportSize({ width: 320, height: 700 });
@@ -127,7 +131,7 @@ const { chromium } = require("playwright-core"),
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      assert.equal(await g.btn("Revoke access").count(), 0);
+      assert.equal(await g.btn("Delete checklist for everyone").count(), 0);
       if (role === "viewer") {
         await g.p.getByText(/Synthetic selected/).waitFor();
         assert.equal(await g.btn("Save shared edits").count(), 0);
@@ -151,8 +155,54 @@ const { chromium } = require("playwright-core"),
           "Synthetic update",
         );
       }
+      if (role === "viewer") {
+        await a.p
+          .getByLabel("Private invitation label")
+          .fill("Private partner");
+        await a.click("Create invitation");
+        const second = await a.p
+          .getByLabel("Private partner code (viewer)")
+          .inputValue();
+        await a.click("Close checklist");
+        await a.join(owner);
+        assert(
+          (await a.p
+            .getByLabel("Private partner code (viewer)")
+            .inputValue()) === second,
+        );
+        await g.click("Close checklist");
+        await g.join(second);
+        await g.p.getByText(/Synthetic selected/).waitFor();
+        const row = a.p
+          .locator(".share-task")
+          .filter({ hasText: "Private partner" });
+        a.p.once("dialog", (d) => d.accept());
+        await row.getByText("Make editor").click();
+        await a.p.getByLabel("Private partner code (editor)").waitFor();
+        await g.click("Refresh checklist");
+        await g.btn("Save shared edits").waitFor();
+        await g.p.getByLabel(/Task 1/).fill("Synthetic second");
+        await g.click("Save shared edits");
+        await g.p.getByText("Shared edits saved.").waitFor();
+        await a.click("Refresh checklist");
+
+        await a.p
+          .locator('.share-task input[value="Synthetic second"]')
+          .waitFor();
+        a.p.once("dialog", (d) => d.accept());
+        await row.getByText("Remove invitation").click();
+        await row.waitFor({ state: "detached" });
+        await g.click("Refresh checklist");
+        await g.p.getByText(/Checklist unavailable/).waitFor();
+        await g.click("Close checklist");
+        await g.join(invite);
+        await g.p.getByText(/Synthetic second/).waitFor();
+        console.log(
+          "Individual code recovery, promotion, edit, removal and unaffected original passed",
+        );
+      }
       a.p.once("dialog", (d) => d.accept());
-      await a.click("Revoke access");
+      await a.click("Delete checklist for everyone");
       await a.p.getByText(/Access revoked/).waitFor();
       await g.click("Close checklist");
       await g.join(invite);

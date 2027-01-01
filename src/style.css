@@ -1897,3 +1897,15 @@ header button[aria-label="Inbox"] {
 .sharing li {
   margin-bottom: 8px;
 }
+.sharing .invitations {
+  margin: 1rem 0;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.sharing .invitations .share-task {
+  padding: 1rem 0;
+}
+.sharing .invitations .event-actions {
+  margin-bottom: 0;
+}

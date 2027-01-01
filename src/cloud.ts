@@ -18,7 +18,7 @@ function decode(text: string) {
 export const newKey = () =>
   "asp1_" + encode(crypto.getRandomValues(new Uint8Array(32)));
 export type Account = { auth: string; key: CryptoKey };
-export async function unlock(code: string): Promise<Account> {
+async function material(code: string) {
   if (!/^asp1_[\w-]{43}$/.test(code)) throw Error("Invalid account key");
   const raw = decode(code.slice(5));
   if (encode(raw) !== code.slice(5)) throw Error("Invalid account key");
@@ -32,6 +32,26 @@ export async function unlock(code: string): Promise<Account> {
     salt: utf.encode("Aspira cloud v1"),
     info: utf.encode(purpose),
   });
+  return { master, params };
+}
+// Share the checklist encryption key without giving out the original invitation credential.
+export async function checklistKey(code: string) {
+  const { master, params } = await material(code);
+  return encode(
+    new Uint8Array(
+      await crypto.subtle.deriveBits(params("snapshot"), master, 256),
+    ),
+  );
+}
+export async function importChecklistKey(encoded: string) {
+  if (!/^[\w-]{43}$/.test(encoded)) throw Error("Invalid key");
+  return crypto.subtle.importKey("raw", decode(encoded), "AES-GCM", false, [
+    "encrypt",
+    "decrypt",
+  ]);
+}
+export async function unlock(code: string): Promise<Account> {
+  const { master, params } = await material(code);
   const key = await crypto.subtle.deriveKey(
     params("snapshot"),
     master,

@@ -3,6 +3,8 @@ import { Share2 } from "lucide-react";
 import { SyncError } from "./cloud";
 import {
   keys,
+  newMember,
+  type Member,
   ownerCode,
   send,
   project,
@@ -30,6 +32,8 @@ function List({ items }: { items: Item[] }) {
   );
 }
 export function Sharing({ tasks, demo }: { tasks: Task[]; demo: boolean }) {
+  const [label, nameInvite] = useState("");
+  const [permission, choose] = useState<Role>("viewer");
   const [picked, pick] = useState<string[]>([]);
   const [role, setRole] = useState<Role>("viewer");
   const [preview, setPreview] = useState<Item[]>();
@@ -45,6 +49,8 @@ export function Sharing({ tasks, demo }: { tasks: Task[]; demo: boolean }) {
   const changed =
     board && JSON.stringify(board.items) !== JSON.stringify(draft);
   function close() {
+    nameInvite("");
+    choose("viewer");
     setBoard(undefined);
     compare(undefined);
     setPreview(undefined);
@@ -66,7 +72,10 @@ export function Sharing({ tasks, demo }: { tasks: Task[]; demo: boolean }) {
         : "Unreadable checklist. The owner can still revoke access.",
     );
   }
-  async function run(action: "read" | "create" | "replace" | "delete") {
+  async function run(
+    action: "read" | "create" | "replace" | "delete" | "manage",
+    next?: Member[],
+  ) {
     if (job.current) return;
     if (
       action === "delete" &&
@@ -80,6 +89,30 @@ export function Sharing({ tasks, demo }: { tasks: Task[]; demo: boolean }) {
     wait(true);
     say("");
     try {
+      if (action === "manage") {
+        const members = next ?? [
+          ...board!.members!,
+          await newMember(code.trim(), label.trim(), permission),
+        ];
+        const version = await send(
+          code.trim(),
+          "manage",
+          controller.signal,
+          board!.version,
+          undefined,
+          undefined,
+          members,
+        );
+        setBoard({ ...board!, members, version: version as string });
+        nameInvite("");
+        choose("viewer");
+        say(
+          next
+            ? "Access updated. Changes apply on the next request."
+            : "Invitation created. Send only this person’s code.",
+        );
+        return;
+      }
       const result = await send(
         code.trim(),
         action,
@@ -107,7 +140,16 @@ export function Sharing({ tasks, demo }: { tasks: Task[]; demo: boolean }) {
         } else if (changed) say("No newer copy. Your edits are still here.");
         else open(incoming);
       } else if (action === "create") {
+        const original = await keys(code);
         open({
+          members: [
+            {
+              grant: original.grant,
+              label: "Original invitation",
+              code: original.invite!,
+              role,
+            },
+          ],
           items: preview!,
           access: "owner",
           role,
@@ -163,15 +205,115 @@ export function Sharing({ tasks, demo }: { tasks: Task[]; demo: boolean }) {
                       : "Viewer"}{" "}
                   · {draft.length} tasks
                 </h3>
-                {board.invite && (
-                  <label>
-                    Invitation code ({board.role})
-                    <input
-                      readOnly
-                      value={board.invite}
-                      onFocus={(e) => e.target.select()}
-                    />
-                  </label>
+                {board.access === "owner" && board.members && (
+                  <div className="invitations">
+                    <h3>Invitations · {board.members.length}/10</h3>
+                    <p>
+                      Give each person a separate code. Removing a code blocks
+                      everyone using it. Saved copies remain readable.
+                    </p>
+                    {board.members.map((m) => (
+                      <div key={m.grant} className="share-task">
+                        <strong>{m.label}</strong>
+                        {m.code && (
+                          <label>
+                            {m.note ? m.label + " code" : "Invitation code"} (
+                            {m.role})
+                            <input
+                              readOnly
+                              value={m.code}
+                              onFocus={(e) => e.target.select()}
+                            />
+                          </label>
+                        )}
+                        <div className="event-actions">
+                          <button
+                            disabled={changed || !!latest}
+                            onClick={() => {
+                              const role =
+                                m.role === "viewer" ? "editor" : "viewer";
+                              if (
+                                confirm(
+                                  "Change " +
+                                    m.label +
+                                    " to " +
+                                    role +
+                                    " for everyone with this code?",
+                                )
+                              )
+                                run(
+                                  "manage",
+                                  board.members!.map((v) =>
+                                    v === m ? { ...v, role } : v,
+                                  ),
+                                );
+                            }}
+                          >
+                            Make {m.role === "viewer" ? "editor" : "viewer"}
+                          </button>
+                          <button
+                            disabled={changed || !!latest}
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  "Remove " +
+                                    m.label +
+                                    "? Other invitations stay active.",
+                                )
+                              )
+                                run(
+                                  "manage",
+                                  board.members!.filter((v) => v !== m),
+                                );
+                            }}
+                          >
+                            Remove invitation
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    {changed && (
+                      <p>Save your checklist edits before changing access.</p>
+                    )}
+                    {board.members.length < 10 && (
+                      <div className="share-task">
+                        <label>
+                          Private invitation label
+                          <input
+                            maxLength={40}
+                            value={label}
+                            placeholder="Study partner"
+                            onChange={(e) => nameInvite(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          New invitation role
+                          <select
+                            value={permission}
+                            onChange={(e) => choose(e.target.value as Role)}
+                          >
+                            <option value="viewer">Viewer</option>
+                            <option value="editor">Editor</option>
+                          </select>
+                        </label>
+                        <button
+                          disabled={
+                            changed ||
+                            !!latest ||
+                            !label.trim() ||
+                            board.members.some(
+                              (m) =>
+                                m.label.toLowerCase() ===
+                                label.trim().toLowerCase(),
+                            )
+                          }
+                          onClick={() => run("manage")}
+                        >
+                          Create invitation
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
                 <p>
                   Times follow the original clock. Refresh to see changes.
@@ -260,7 +402,9 @@ export function Sharing({ tasks, demo }: { tasks: Task[]; demo: boolean }) {
                     Close checklist
                   </button>
                   {board.access === "owner" && (
-                    <button onClick={() => run("delete")}>Revoke access</button>
+                    <button onClick={() => run("delete")}>
+                      Delete checklist for everyone
+                    </button>
                   )}
                 </div>
               </>

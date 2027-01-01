@@ -27,7 +27,7 @@ Switch to **My workspace** when you want to start your own plan.
 
 | Tool | What you can do |
 | --- | --- |
-| [Shared checklists](docs/GUIDE.md#shared-checklists) | Invite viewers or editors to a separate encrypted copy of selected tasks. Revoke access with a private owner code. |
+| [Shared checklists](docs/GUIDE.md#shared-checklists) | Invite viewers or editors to a separate encrypted copy of selected tasks. Use your owner code to manage up to ten invitations independently. |
 | **Profile** | Use guided questions or a form to save goals, class hours and event preferences. Try `Plan my focus` in Assistant to preview a study slot. |
 | **Today & Calendar** | See your remaining workload, spot overlaps, and preview changes around fixed commitments. |
 | **Study** | Read text PDFs or run offline English OCR on scanned pages. Review topic difficulty, edit suggested minutes and preview the schedule before adding it. |
